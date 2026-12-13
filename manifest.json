@@ -1,0 +1,18 @@
+{
+  "name": "money honey",
+  "short_name": "money honey",
+  "description": "Lokální vizuální osobní finance",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0A0907",
+  "theme_color": "#F5B027",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

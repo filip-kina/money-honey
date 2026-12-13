@@ -1,0 +1,3311 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#F5B027">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="money honey">
+    <title>money honey — Vizuální Osobní Finance</title>
+    <!-- Fallback links for GitHub Pages static files + dynamically populated on load -->
+    <link id="dynamic-favicon" rel="icon" type="image/png" href="./icon.png">
+    <link id="dynamic-apple-icon" rel="apple-touch-icon" href="./icon.png">
+    <link id="dynamic-manifest" rel="manifest" href="./manifest.json">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#0A0907',
+                        panel: '#14120E',
+                        panelHover: '#1D1A14',
+                        borderHoney: '#2C261B',
+                        honey: '#F5B027',
+                        honeyDeep: '#E0910F',
+                        honeyLight: '#FFD166'
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #0A0907;
+            color: #FAF6EE;
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0A0907;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #352D1E;
+            border-radius: 9999px;
+        }
+
+        @keyframes honeyWave {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(-18%); }
+            100% { transform: translateX(0); }
+        }
+
+        .liquid-fill {
+            transition: height 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .liquid-wave {
+            animation: honeyWave 5.2s ease-in-out infinite;
+        }
+
+        .sankey-link {
+            transition: stroke-opacity 0.2s ease, filter 0.2s ease;
+        }
+        .sankey-link:hover {
+            stroke-opacity: 0.9 !important;
+            filter: drop-shadow(0 0 8px rgba(245, 176, 39, 0.28));
+        }
+
+        .expense-bubble {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+            cursor: pointer;
+        }
+        .expense-bubble:hover {
+            filter: brightness(1.15);
+        }
+
+        .honey-glow {
+            box-shadow: 0 10px 30px -8px rgba(245, 176, 39, 0.28);
+        }
+
+        .pb-safe {
+            padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-honey/30 selection:text-honeyLight">
+
+    <!-- ===================================================================== -->
+    <!-- TOP HEADER BAR                                                        -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-[#0A0907]/90 backdrop-blur-xl border-b border-borderHoney px-4 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Logo (Honey Jar with Coins SVG) -->
+            <div class="flex items-center gap-3">
+                <div id="brand-jar-logo" class="w-11 h-11 rounded-2xl bg-[#1A160E] border border-honey/40 flex items-center justify-center shadow-lg shadow-honey/15 overflow-hidden p-1">
+                    <!-- Populated on boot with the exact Honey Jar & Coins SVG -->
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-black tracking-tight text-honeyLight">money honey</h1>
+                        <span id="demo-badge" class="hidden px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-honey/20 text-honeyLight border border-honey/40">
+                            Demo data
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-amber-200/70 font-medium flex items-center gap-1">
+                        <span>🔒</span> 100% lokální IndexedDB • jeden účet
+                    </p>
+                </div>
+            </div>
+
+            <!-- Month & Year Selector -->
+            <div class="flex items-center bg-panel border border-borderHoney rounded-2xl p-1">
+                <button id="prev-month-btn" class="w-9 h-9 rounded-xl hover:bg-panelHover active:scale-95 flex items-center justify-center text-amber-200/80 transition cursor-pointer" title="Předchozí měsíc">
+                    ◀
+                </button>
+                <span id="current-month-label" class="px-3 sm:px-4 text-xs sm:text-sm font-extrabold text-white min-w-[138px] text-center">
+                    Prosinec 2026
+                </span>
+                <button id="next-month-btn" class="w-9 h-9 rounded-xl hover:bg-panelHover active:scale-95 flex items-center justify-center text-amber-200/80 transition cursor-pointer" title="Další měsíc">
+                    ▶
+                </button>
+            </div>
+
+            <!-- Desktop Navigation -->
+            <div class="hidden lg:flex items-center gap-1 bg-panel border border-borderHoney rounded-2xl p-1">
+                <button data-tab="dashboard" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer bg-honey text-obsidian">
+                    📊 Přehled
+                </button>
+                <button data-tab="transactions" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-amber-100/70 hover:text-white">
+                    🧾 Záznamy
+                </button>
+                <button data-tab="categories" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-amber-100/70 hover:text-white">
+                    🏷️ Kategorie
+                </button>
+                <button data-tab="recurring" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-amber-100/70 hover:text-white">
+                    🔁 Opakované
+                </button>
+                <button data-tab="data" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-amber-100/70 hover:text-white">
+                    💾 Záloha &amp; Nastavení
+                </button>
+            </div>
+
+            <!-- Desktop Quick Add -->
+            <button id="header-add-btn" class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-honeyLight via-honey to-honeyDeep hover:brightness-110 text-obsidian font-black text-xs sm:text-sm honey-glow active:scale-95 transition cursor-pointer">
+                <span class="text-base leading-none">＋</span> Přidat záznam
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTENT                                                          -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 pb-safe">
+
+        <!-- DEMO ACTIVE TOP BANNER -->
+        <div id="demo-banner" class="hidden mb-5 rounded-2xl bg-honey/10 border border-honey/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm text-amber-100">
+                <span class="text-lg">🍯</span>
+                <span>Prohlížíš si <strong>ukázková data vč. historie</strong> (aktuální měsíc, minulé 2 měsíce, loňský rok i pojmenované víkendy). Před ostrým startem je vymaž jedním klikem.</span>
+            </div>
+            <button id="wipe-demo-btn" class="px-3.5 py-2 rounded-xl bg-honey hover:bg-honeyLight text-obsidian font-black text-xs active:scale-95 transition cursor-pointer shrink-0">
+                🧹 Smazat demo a začít načisto
+            </button>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- TAB 1: DASHBOARD (5 INTERACTIVE VISUALIZATIONS)                   -->
+        <!-- ================================================================= -->
+        <section id="tab-dashboard" class="space-y-6">
+
+            <!-- KPI CARDS -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-panel border border-borderHoney rounded-2xl p-4">
+                    <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-200/60">Příjmy v měsíci</div>
+                    <div id="kpi-income" class="text-xl sm:text-2xl font-black text-emerald-400 mt-1 tabular-nums">0 Kč</div>
+                    <div id="kpi-income-sub" class="text-[11px] text-amber-100/50 mt-1">0 záznamů</div>
+                </div>
+                <div class="bg-panel border border-borderHoney rounded-2xl p-4">
+                    <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-200/60">Výdaje v měsíci</div>
+                    <div id="kpi-expense" class="text-xl sm:text-2xl font-black text-rose-400 mt-1 tabular-nums">0 Kč</div>
+                    <div id="kpi-expense-sub" class="text-[11px] text-amber-100/50 mt-1">0 záznamů</div>
+                </div>
+                <div class="bg-panel border border-borderHoney rounded-2xl p-4">
+                    <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-200/60">Čisté cashflow</div>
+                    <div id="kpi-balance" class="text-xl sm:text-2xl font-black text-honeyLight mt-1 tabular-nums">0 Kč</div>
+                    <div id="kpi-savings-rate" class="text-[11px] text-amber-100/50 mt-1">Ušetřeno: 0 %</div>
+                </div>
+                <div class="bg-panel border border-borderHoney rounded-2xl p-4">
+                    <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-200/60">Víkendové tempo</div>
+                    <div id="kpi-weekend-ratio" class="text-xl sm:text-2xl font-black text-honey mt-1 tabular-nums">0 Kč</div>
+                    <div id="kpi-weekend-sub" class="text-[11px] text-amber-100/50 mt-1">Pá–Ne vs. Po–Čt (bez nájmu)</div>
+                </div>
+            </div>
+
+            <!-- EMPTY STATE FOR FRESH MONDAY START -->
+            <div id="empty-state-card" class="hidden bg-gradient-to-br from-panel via-[#1C170F] to-panel border border-honey/30 rounded-3xl p-6 sm:p-10 text-center">
+                <div id="empty-jar-preview" class="w-20 h-20 mx-auto mb-4 rounded-3xl bg-[#1E1910] border border-honey/40 flex items-center justify-center p-2 shadow-xl shadow-honey/10"></div>
+                <h2 class="text-xl sm:text-2xl font-black text-honeyLight mb-2">
+                    money honey je připravená na čistý start!
+                </h2>
+                <p class="text-sm text-amber-100/75 max-w-xl mx-auto leading-relaxed mb-6">
+                    Všechny tvoje kategorie a podkategorie z Walletu jsou už nahrané uvnitř. Můžeš rovnou zadat první záznam, naimportovat CSV z Walletu, nebo si jedním klikem spustit <strong>bohaté Demo vč. historie</strong> a vyzkoušet všech 5 grafů.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="empty-add-btn" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-honeyLight via-honey to-honeyDeep text-obsidian font-black text-sm honey-glow active:scale-95 transition cursor-pointer">
+                        ＋ Přidat první záznam
+                    </button>
+                    <button id="load-demo-btn" class="px-5 py-3 rounded-2xl bg-panelHover hover:bg-[#2A2418] border border-honey/40 text-honeyLight font-extrabold text-sm active:scale-95 transition cursor-pointer">
+                        🍯 Vyzkoušet Demo (ukázková data vč. historie)
+                    </button>
+                    <button id="empty-import-btn" class="px-4 py-3 rounded-2xl bg-transparent hover:bg-panelHover border border-borderHoney text-amber-100/80 font-semibold text-sm active:scale-95 transition cursor-pointer">
+                        📥 Importovat CSV z Walletu
+                    </button>
+                </div>
+            </div>
+
+            <!-- ALL 5 VISUALIZATIONS -->
+            <div id="visuals-wrapper" class="space-y-6">
+
+                <!-- A) CUMULATIVE SPENDING CURVE COMPARISON (-1M, -2M, -12M) -->
+                <div class="bg-panel border border-borderHoney rounded-3xl p-4 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                                <span>📈</span> Křivkové porovnání útrat v čase
+                            </h2>
+                            <p class="text-xs text-amber-100/60">Kumulativní vývoj výdajů (1.–31. den) oproti předchozím 2 měsícům a stejnému měsíci loni</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="curve-cat-filter" class="text-[11px] font-bold text-amber-200/70 uppercase hidden sm:inline">Filtr:</label>
+                            <select id="curve-cat-filter" class="px-3.5 py-2 rounded-xl bg-obsidian border border-honey/40 text-xs font-bold text-honeyLight focus:outline-none cursor-pointer">
+                                <option value="ALL">Všechny výdaje</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Comparison Summary Pills -->
+                    <div id="curve-summary-pills" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+                        <!-- Populated dynamically -->
+                    </div>
+
+                    <!-- Interactive SVG Curve Chart -->
+                    <div class="relative w-full bg-obsidian/70 border border-borderHoney rounded-2xl p-2 sm:p-4">
+                        <svg id="curve-svg" class="w-full h-[250px] sm:h-[300px] block select-none" viewBox="0 0 860 280" preserveAspectRatio="none"></svg>
+                        <div id="curve-hover-box" class="hidden mt-2 px-3 py-2 rounded-xl bg-panel border border-honey/30 text-xs flex flex-wrap items-center justify-between gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- B) SANKEY DIAGRAM ("ŘEKA PENĚZ") -->
+                <div class="bg-panel border border-borderHoney rounded-3xl p-4 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                                <span>🌊</span> Řeka peněz (Sankey diagram)
+                            </h2>
+                            <p class="text-xs text-amber-100/60">Tok příjmů přes rozpočet do kategorií výdajů a úspor</p>
+                        </div>
+                        <button id="sankey-depth-btn" class="px-3.5 py-1.5 rounded-xl bg-obsidian border border-borderHoney text-xs font-bold text-honeyLight hover:border-honey/60 transition cursor-pointer">
+                            Podkategorie: VYP
+                        </button>
+                    </div>
+
+                    <div class="relative w-full overflow-x-auto">
+                        <svg id="sankey-svg" class="w-full h-[340px] sm:h-[400px] block" viewBox="0 0 920 390" preserveAspectRatio="xMidYMid meet"></svg>
+                        <div id="sankey-tooltip" class="pointer-events-none fixed z-50 hidden px-3 py-2 rounded-xl bg-obsidian/95 border border-honey/50 text-xs shadow-2xl"></div>
+                    </div>
+                </div>
+
+                <!-- C) INTERACTIVE CATEGORY BUBBLES + D) EXPENSIVE WEEKENDS HEATMAP -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                    <!-- C) Interactive Category Bubbles with Subcategory Drilldown & Mini Preview -->
+                    <div class="lg:col-span-7 bg-panel border border-borderHoney rounded-3xl p-4 sm:p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                                        <span>🫧</span> Interaktivní bubliny kategorií
+                                    </h2>
+                                    <p id="bubble-subtitle" class="text-xs text-amber-100/60">Klikni na bublinu pro rozpad na podkategorie a náhled plateb</p>
+                                </div>
+                                <button id="bubble-back-btn" class="hidden px-3 py-1.5 rounded-xl bg-honey/15 border border-honey/50 text-honeyLight text-xs font-extrabold hover:bg-honey/25 transition cursor-pointer">
+                                    ← Zpět na všechny kategorie
+                                </button>
+                            </div>
+
+                            <div class="relative min-h-[290px] sm:min-h-[330px] flex items-center justify-center bg-obsidian/60 rounded-2xl border border-borderHoney overflow-hidden">
+                                <svg id="bubbles-svg" class="w-full h-[300px] sm:h-[330px] block" viewBox="0 0 560 330" preserveAspectRatio="xMidYMid meet"></svg>
+                            </div>
+                        </div>
+
+                        <!-- Mini Transaction Preview Below Bubbles -->
+                        <div class="mt-4 pt-3 border-t border-borderHoney">
+                            <div class="flex items-center justify-between text-xs mb-2">
+                                <span id="bubble-preview-title" class="font-bold text-amber-200/80">Nejvyšší položky ve výběru</span>
+                                <button id="bubble-see-all-btn" class="text-honey hover:underline font-bold cursor-pointer">Všechny záznamy →</button>
+                            </div>
+                            <div id="bubble-mini-txs" class="space-y-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- D) Expensive Weekends Heatmap with Exact Dates & Custom Persistent Labels -->
+                    <div class="lg:col-span-5 bg-panel border border-borderHoney rounded-3xl p-4 sm:p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="mb-3">
+                                <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                                    <span>🔥</span> Heatmapa drahých víkendů
+                                </h2>
+                                <p class="text-xs text-amber-100/60">Přesná data Pá–Ne + kliknutím pojmenuj víkend (např. Liberec, Hory)</p>
+                            </div>
+
+                            <!-- Weekday vs Weekend Average -->
+                            <div class="mb-4 p-3 rounded-2xl bg-obsidian/75 border border-borderHoney flex items-center justify-between text-xs">
+                                <div>
+                                    <span class="text-amber-100/60">Všední den (Po–Čt):</span>
+                                    <strong id="avg-weekday-val" class="text-white ml-1 tabular-nums">0 Kč</strong>
+                                </div>
+                                <div>
+                                    <span class="text-amber-100/60">Víkend (Pá–Ne):</span>
+                                    <strong id="avg-weekend-val" class="text-honeyLight ml-1 tabular-nums">0 Kč</strong>
+                                </div>
+                            </div>
+
+                            <!-- Weekend Cards -->
+                            <div id="weekend-heatmap-grid" class="space-y-3">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-borderHoney flex items-center justify-between text-[11px] text-amber-100/50">
+                            <span>Klidný víkend</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3.5 h-3.5 rounded bg-emerald-500/20 border border-emerald-500/40"></span>
+                                <span class="w-3.5 h-3.5 rounded bg-honey/30 border border-honey/50"></span>
+                                <span class="w-3.5 h-3.5 rounded bg-orange-500/55 border border-orange-400"></span>
+                                <span class="w-3.5 h-3.5 rounded bg-rose-500/85 border border-rose-300"></span>
+                            </div>
+                            <span>Drahý výlet / akce</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- E) HONEY JARS / BUDGET TANKS WITH TIME PACE LINE -->
+                <div class="bg-panel border border-borderHoney rounded-3xl p-4 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                                <span>🍯</span> Sklenice rozpočtů s ryskou času
+                            </h2>
+                            <p class="text-xs text-amber-100/60">Přerušovaná ryska ukazuje „Dnes (% měsíce)“ — hned vidíš, jestli ujídáš med rychleji než běží kalendář</p>
+                        </div>
+                        <button id="edit-budgets-btn" class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-panelHover border border-honey/40 text-xs font-extrabold text-honeyLight transition cursor-pointer">
+                            ⚙️ Nastavit měsíční rozpočty
+                        </button>
+                    </div>
+
+                    <div id="budget-tanks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 2: TRANSACTIONS LIST                                          -->
+        <!-- ================================================================= -->
+        <section id="tab-transactions" class="hidden space-y-4">
+            <div class="bg-panel border border-borderHoney rounded-3xl p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white">Záznamy ve vybraném měsíci</h2>
+                        <p class="text-xs text-amber-100/60">Všechny příjmy a výdaje na tvém jednotném účtu</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <input id="tx-search-input" type="text" placeholder="Hledat poznámku, kategorii..."
+                            class="flex-1 sm:w-64 px-3.5 py-2 rounded-xl bg-obsidian border border-borderHoney text-xs sm:text-sm text-white placeholder-amber-100/30 focus:outline-none focus:border-honey">
+                        <select id="tx-filter-cat" class="px-3 py-2 rounded-xl bg-obsidian border border-borderHoney text-xs sm:text-sm text-amber-100 focus:outline-none">
+                            <option value="ALL">Všechny kategorie</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="tx-list-container" class="divide-y divide-borderHoney"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 3: FULL CATEGORY & SUBCATEGORY MANAGER                        -->
+        <!-- ================================================================= -->
+        <section id="tab-categories" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Add Main Category Form -->
+                <div class="lg:col-span-4 bg-panel border border-borderHoney rounded-3xl p-5 sm:p-6 h-fit">
+                    <h2 class="text-lg font-extrabold text-white mb-1">🏷️ Nová hlavní kategorie</h2>
+                    <p class="text-xs text-amber-100/60 mb-4">Všech 12 kategorií z Walletu už máš nahraných. Tady můžeš kdykoliv přidat další.</p>
+
+                    <form id="add-cat-form" class="space-y-3.5">
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Název kategorie</label>
+                            <input id="new-cat-name" type="text" required placeholder="Např. Cestování"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white focus:outline-none focus:border-honey">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Typ</label>
+                                <select id="new-cat-type" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white focus:outline-none">
+                                    <option value="EXPENSE">Výdajová</option>
+                                    <option value="INCOME">Příjmová</option>
+                                    <option value="BOTH">Obojí</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Ikona &amp; Barva</label>
+                                <div class="flex items-center gap-2">
+                                    <input id="new-cat-icon" type="text" value="✨" maxlength="4"
+                                        class="w-12 px-2 py-2 rounded-xl bg-obsidian border border-borderHoney text-center text-base">
+                                    <input id="new-cat-color" type="color" value="#F5B027"
+                                        class="flex-1 h-10 rounded-xl bg-obsidian border border-borderHoney p-1 cursor-pointer">
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-xl bg-honey hover:bg-honeyLight text-obsidian font-black text-sm transition cursor-pointer">
+                            ＋ Vytvořit kategorii
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Existing Categories & Subcategories Editor -->
+                <div class="lg:col-span-8 bg-panel border border-borderHoney rounded-3xl p-5 sm:p-6">
+                    <h3 class="text-base sm:text-lg font-extrabold text-white mb-1">Správa kategorií a podkategorií</h3>
+                    <p class="text-xs text-amber-100/60 mb-4">Klikni na podkategorii pro přejmenování, křížkem ji smažeš, nebo připiš novou pod libovolnou kategorii.</p>
+                    <div id="categories-manager-list" class="space-y-4">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 4: RECURRING AUTOMATIC PAYMENTS                               -->
+        <!-- ================================================================= -->
+        <section id="tab-recurring" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-panel border border-borderHoney rounded-3xl p-5 sm:p-6 h-fit">
+                    <h2 class="text-lg font-extrabold text-white mb-1">🔁 Nová opakovaná platba</h2>
+                    <p class="text-xs text-amber-100/60 mb-4">Nájemné, Kryštof - školka, Plat nebo předplatné. Splatné položky se automaticky zapíšou při otevření apky.</p>
+
+                    <form id="recurring-form" class="space-y-3.5">
+                        <div class="grid grid-cols-2 gap-2 p-1 bg-obsidian rounded-xl border border-borderHoney">
+                            <button type="button" id="rec-type-exp" class="py-2 rounded-lg text-xs font-extrabold bg-rose-500 text-white cursor-pointer">Výdaj</button>
+                            <button type="button" id="rec-type-inc" class="py-2 rounded-lg text-xs font-extrabold text-amber-100/60 cursor-pointer">Příjem</button>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Název platby</label>
+                            <input id="rec-title" type="text" required placeholder="Např. Kryštof - školka"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white focus:outline-none focus:border-honey">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Částka (Kč)</label>
+                                <input id="rec-amount" type="number" min="1" step="1" required placeholder="2500"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white font-bold focus:outline-none focus:border-honey">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Frekvence</label>
+                                <select id="rec-freq" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white focus:outline-none">
+                                    <option value="MONTHLY">Měsíčně</option>
+                                    <option value="WEEKLY">Týdně</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Kategorie</label>
+                                <select id="rec-category" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white focus:outline-none"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Podkategorie</label>
+                                <select id="rec-subcategory" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white focus:outline-none"></select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">První datum / Den splatnosti</label>
+                            <input id="rec-start" type="date" required
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white focus:outline-none focus:border-honey">
+                        </div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-honeyLight via-honey to-honeyDeep text-obsidian font-black text-sm cursor-pointer">
+                            ＋ Uložit opakovanou platbu
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="bg-panel border border-borderHoney rounded-3xl p-5 sm:p-6">
+                        <h3 class="text-base font-extrabold text-white mb-1">Aktivní automatické platby</h3>
+                        <p class="text-xs text-amber-100/60 mb-4">Uložené šablony ve tvé lokální databázi</p>
+                        <div id="recurring-list" class="space-y-2.5"></div>
+                    </div>
+
+                    <div class="bg-panel border border-borderHoney rounded-3xl p-5 sm:p-6">
+                        <h3 class="text-base font-extrabold text-white mb-1">📅 Čekající platby do konce vybraného měsíce</h3>
+                        <p class="text-xs text-amber-100/60 mb-4">Budoucí položky, které teprve nastanou</p>
+                        <div id="upcoming-list" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 5: BACKUP, WALLET CSV IMPORTER & GITHUB PAGES PWA ASSETS      -->
+        <!-- ================================================================= -->
+        <section id="tab-data" class="hidden space-y-6">
+
+            <!-- PWA ICON & MANIFEST GENERATOR FOR GITHUB PAGES -->
+            <div class="bg-gradient-to-br from-panel via-[#1C170E] to-panel border border-honey/40 rounded-3xl p-5 sm:p-6">
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+                    <div class="flex items-center gap-4">
+                        <div id="pwa-jar-card-preview" class="w-20 h-20 rounded-2xl bg-[#0A0907] border border-honey/50 p-1.5 shrink-0 shadow-xl shadow-honey/15"></div>
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-honey/20 text-honeyLight text-[10px] font-black uppercase tracking-wider">PWA pro iOS &amp; Android</span>
+                            <h2 class="text-lg font-extrabold text-white mt-1">Ikonka sklenice medu s mincemi na plochu</h2>
+                            <p class="text-xs text-amber-100/70 max-w-xl leading-relaxed mt-0.5">
+                                Stáhni si níže <code>icon.png</code> a <code>manifest.json</code> a nahraj je na GitHub do stejné složky vedle <code>index.html</code>. iPhone i Android tak na ploše zobrazí přesně tuto medovou sklenici s mincemi a názvem <strong>money honey</strong>.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto shrink-0">
+                        <button id="download-icon-btn" class="flex-1 md:flex-none px-4 py-3 rounded-xl bg-honey hover:bg-honeyLight text-obsidian font-black text-xs transition cursor-pointer">
+                            🍯 Stáhnout icon.png (512×512)
+                        </button>
+                        <button id="download-manifest-btn" class="flex-1 md:flex-none px-4 py-3 rounded-xl bg-obsidian hover:bg-panelHover border border-honey/50 text-honeyLight font-extrabold text-xs transition cursor-pointer">
+                            📄 Stáhnout manifest.json
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 1. JSON Backup & Restore -->
+                <div class="bg-panel border border-borderHoney rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xl mb-4">🛡️</div>
+                        <h2 class="text-lg font-extrabold text-white mb-1">100% Soukromá JSON Záloha</h2>
+                        <p class="text-xs text-amber-100/65 leading-relaxed mb-5">
+                            Uloží kompletní transakce, vlastní kategorie, rozpočty, opakované platby i názvy víkendů (např. „Liberec“, „Hory“) do jednoho souboru.
+                        </p>
+                    </div>
+                    <div class="space-y-3">
+                        <button id="export-json-btn" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian font-black text-sm transition cursor-pointer">
+                            ⬇️ Stáhnout kompletní zálohu (.JSON)
+                        </button>
+                        <label class="w-full py-3 px-4 rounded-xl bg-obsidian hover:bg-panelHover border border-borderHoney text-amber-100 font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2">
+                            <span>⬆️</span> Obnovit ze zálohy (.JSON)
+                            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 2. Smart Wallet by BudgetBakers CSV Importer -->
+                <div class="bg-panel border border-borderHoney rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="w-11 h-11 rounded-2xl bg-honey/15 border border-honey/30 flex items-center justify-center text-xl mb-4">📥</div>
+                        <h2 class="text-lg font-extrabold text-white mb-1">Chytrý import CSV z Walletu</h2>
+                        <p class="text-xs text-amber-100/65 leading-relaxed mb-4">
+                            Automaticky spáruje tvých 12 kategorií i speciální podkategorie (<em>Kafíčka, CHLAST, Kryštof - školka, Zachráněné jídlo…</em>), rozliší <em>Alimenty</em> a <em>Loterie</em> podle znaménka <code>+/-</code> a umožní přeskočit interní <em>Transfery</em>.
+                        </p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <label class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-honeyLight via-honey to-honeyDeep text-obsidian font-black text-sm transition cursor-pointer flex items-center justify-center gap-2 honey-glow">
+                            <span>📊</span> Vybrat .CSV soubor z Walletu
+                            <input id="import-csv-input" type="file" accept=".csv,text/csv" class="hidden">
+                        </label>
+
+                        <!-- Interactive CSV Mapper & Unrecognized Category Resolver -->
+                        <div id="csv-mapper-box" class="hidden p-4 rounded-2xl bg-obsidian border border-honey/40 space-y-3 text-xs">
+                            <div class="font-bold text-honeyLight flex items-center justify-between">
+                                <span id="csv-row-count">Nalezeno 0 řádků</span>
+                                <button id="csv-cancel-btn" class="text-amber-100/60 hover:text-white cursor-pointer">✕ Zrušit</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-[10px] text-amber-200/60 uppercase">Sloupec Datum</label>
+                                    <select id="csv-col-date" class="w-full mt-0.5 p-1.5 rounded-lg bg-panel border border-borderHoney text-white"></select>
+                                </div>
+                                <div>
+                                    <label class="text-[10px] text-amber-200/60 uppercase">Sloupec Částka</label>
+                                    <select id="csv-col-amount" class="w-full mt-0.5 p-1.5 rounded-lg bg-panel border border-borderHoney text-white"></select>
+                                </div>
+                                <div>
+                                    <label class="text-[10px] text-amber-200/60 uppercase">Sloupec Kategorie</label>
+                                    <select id="csv-col-category" class="w-full mt-0.5 p-1.5 rounded-lg bg-panel border border-borderHoney text-white"></select>
+                                </div>
+                                <div>
+                                    <label class="text-[10px] text-amber-200/60 uppercase">Poznámka / Příjemce</label>
+                                    <select id="csv-col-note" class="w-full mt-0.5 p-1.5 rounded-lg bg-panel border border-borderHoney text-white"></select>
+                                </div>
+                            </div>
+
+                            <label class="flex items-center gap-2 pt-1 text-amber-100/80 cursor-pointer">
+                                <input id="csv-skip-transfers" type="checkbox" checked class="accent-amber-400">
+                                <span>Přeskočit interní převody (Transfer / Převod), ať se nezdvojují v jednom účtu</span>
+                            </label>
+
+                            <div id="csv-unknown-info" class="text-[11px] text-emerald-400 font-medium"></div>
+
+                            <button id="csv-confirm-btn" class="w-full py-2.5 rounded-xl bg-honey text-obsidian font-black cursor-pointer">
+                                ✅ Spárovat a naimportovat záznamy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demo & Full Wipe -->
+            <div class="bg-panel border border-borderHoney rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-base font-extrabold text-white">Demo režim &amp; Čistý start</h3>
+                    <p class="text-xs text-amber-100/60">Vymazání odstraní pouze transakce, opakované platby a štítky víkendů — tvoje kategorie zůstanou zachované.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="settings-demo-btn" class="px-4 py-2.5 rounded-xl bg-obsidian hover:bg-panelHover border border-honey/40 text-xs font-extrabold text-honeyLight cursor-pointer">
+                        🍯 Nahrát Demo vč. historie
+                    </button>
+                    <button id="wipe-all-btn" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-extrabold text-rose-300 cursor-pointer">
+                        🗑️ Vymazat záznamy (Čistý start)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MOBILE BOTTOM BAR + FLOATING HONEY-GOLD "+" BUTTON                    -->
+    <!-- ===================================================================== -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0D0B08]/95 backdrop-blur-xl border-t border-borderHoney px-1.5 py-2 flex items-center justify-around">
+        <button data-tab="dashboard" class="nav-tab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-extrabold text-honey cursor-pointer">
+            <span class="text-base">📊</span>
+            <span>Přehled</span>
+        </button>
+        <button data-tab="transactions" class="nav-tab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-amber-100/50 cursor-pointer">
+            <span class="text-base">🧾</span>
+            <span>Záznamy</span>
+        </button>
+
+        <button id="mobile-fab-add" class="-mt-6 px-4 py-2.5 rounded-2xl bg-gradient-to-br from-honeyLight via-honey to-honeyDeep text-obsidian font-black text-2xl honey-glow flex items-center justify-center active:scale-90 transition cursor-pointer">
+            ＋
+        </button>
+
+        <button data-tab="categories" class="nav-tab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-amber-100/50 cursor-pointer">
+            <span class="text-base">🏷️</span>
+            <span>Kategorie</span>
+        </button>
+        <button data-tab="data" class="nav-tab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-amber-100/50 cursor-pointer">
+            <span class="text-base">💾</span>
+            <span>Nastavení</span>
+        </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: FAST TRANSACTION ENTRY (SINGLE UNIFIED ACCOUNT)                -->
+    <!-- ===================================================================== -->
+    <div id="tx-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-xs p-0 sm:p-4">
+        <div class="w-full max-w-lg bg-panel border-t sm:border border-borderHoney rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-honeyLight">Nový záznam</h3>
+                <button id="close-tx-modal" class="w-9 h-9 rounded-full bg-obsidian text-amber-100/70 hover:text-white flex items-center justify-center font-bold cursor-pointer">✕</button>
+            </div>
+
+            <form id="tx-form" class="space-y-4">
+                <!-- Expense / Income Switch -->
+                <div class="grid grid-cols-2 gap-2 p-1 bg-obsidian rounded-2xl border border-borderHoney">
+                    <button type="button" id="tx-type-expense" class="py-2.5 rounded-xl text-sm font-black bg-rose-500 text-white transition cursor-pointer">
+                        − Výdaj
+                    </button>
+                    <button type="button" id="tx-type-income" class="py-2.5 rounded-xl text-sm font-black text-amber-100/60 hover:text-white transition cursor-pointer">
+                        ＋ Příjem
+                    </button>
+                </div>
+
+                <!-- Amount Input -->
+                <div class="relative">
+                    <input id="tx-amount" type="number" inputmode="decimal" min="1" step="any" required placeholder="0"
+                        class="w-full px-4 py-3.5 pr-14 rounded-2xl bg-obsidian border-2 border-borderHoney focus:border-honey text-2xl sm:text-3xl font-black text-white tabular-nums focus:outline-none">
+                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-honey">Kč</span>
+                </div>
+
+                <!-- Fast Category + Subcategory Search Filter -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-amber-200/70">Kategorie &amp; Podkategorie</label>
+                        <input id="tx-cat-search" type="text" placeholder="🔍 Rychle najít (např. Kafíčka, CHLAST...)"
+                            class="w-52 px-2.5 py-1 rounded-lg bg-obsidian border border-borderHoney text-xs text-white placeholder-amber-100/35 focus:outline-none focus:border-honey">
+                    </div>
+
+                    <!-- Search results quick-jump chips (shown when typing in search) -->
+                    <div id="tx-search-results" class="hidden mb-2 flex-wrap gap-1.5 p-2 rounded-xl bg-obsidian border border-honey/30"></div>
+
+                    <div id="tx-cat-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto pr-0.5"></div>
+                </div>
+
+                <!-- Subcategory Chips -->
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1.5">Podkategorie</label>
+                    <div id="tx-subcat-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+                </div>
+
+                <!-- Date & Note (Single unified account — no account dropdown!) -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-5">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Datum</label>
+                        <input id="tx-date" type="date" required
+                            class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white focus:outline-none focus:border-honey">
+                    </div>
+                    <div class="sm:col-span-7">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-200/70 mb-1">Poznámka / Obchodník</label>
+                        <input id="tx-note" type="text" placeholder="Např. Albert, EMA espresso, OMV..."
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-borderHoney text-sm text-white placeholder-amber-100/30 focus:outline-none focus:border-honey">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-honeyLight via-honey to-honeyDeep text-obsidian font-black text-base honey-glow active:scale-98 transition cursor-pointer">
+                    Uložit do money honey
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: EDIT WEEKEND CUSTOM LABEL (e.g., "Liberec", "Hory")            -->
+    <!-- ===================================================================== -->
+    <div id="weekend-label-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+        <div class="w-full max-w-sm bg-panel border border-honey/40 rounded-3xl p-6 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-honeyLight mb-1">🏷️ Pojmenovat víkend</h3>
+            <p id="wk-modal-dates" class="text-xs text-amber-100/60 mb-4"></p>
+            <form id="weekend-label-form" class="space-y-4">
+                <input id="wk-label-input" type="text" maxlength="36" placeholder="Např. Liberec, Hory – Špindl, Oslava..."
+                    class="w-full px-4 py-3 rounded-xl bg-obsidian border border-borderHoney focus:border-honey text-sm font-bold text-white focus:outline-none">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="wk-modal-cancel" class="py-2.5 rounded-xl bg-obsidian border border-borderHoney text-xs font-bold text-amber-100/70 cursor-pointer">Zrušit</button>
+                    <button type="submit" class="py-2.5 rounded-xl bg-honey text-obsidian text-xs font-black cursor-pointer">Uložit název</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: MONTHLY BUDGET JARS EDITOR                                     -->
+    <!-- ===================================================================== -->
+    <div id="budgets-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+        <div class="w-full max-w-md bg-panel border border-borderHoney rounded-3xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-extrabold text-honeyLight">Měsíční limity sklenic</h3>
+                    <p class="text-xs text-amber-100/60">Nastav rozpočet v Kč (0 = skrýt sklenici kategorie)</p>
+                </div>
+                <button id="close-budgets-modal" class="w-9 h-9 rounded-full bg-obsidian text-amber-100/70 hover:text-white flex items-center justify-center font-bold cursor-pointer">✕</button>
+            </div>
+            <form id="budgets-form" class="space-y-3">
+                <div id="budgets-inputs-list" class="space-y-2.5 max-h-[58vh] overflow-y-auto pr-1"></div>
+                <button type="submit" class="w-full mt-2 py-3 rounded-2xl bg-honey hover:bg-honeyLight text-obsidian font-black text-sm cursor-pointer">
+                    Uložit rozpočty
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: INLINE RENAME / CONFIRM DIALOGS (Zero alert() / confirm())     -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+        <div class="w-full max-w-sm bg-panel border border-borderHoney rounded-3xl p-6 text-center shadow-2xl">
+            <div class="text-3xl mb-2">🍯</div>
+            <h3 id="confirm-title" class="text-lg font-extrabold text-white mb-1">Potvrdit akci</h3>
+            <p id="confirm-msg" class="text-xs text-amber-100/70 mb-5 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="confirm-cancel" class="py-2.5 rounded-xl bg-obsidian border border-borderHoney text-amber-100/70 text-xs font-bold cursor-pointer">Zrušit</button>
+                <button id="confirm-ok" class="py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold cursor-pointer">Potvrdit</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-20 lg:bottom-6 right-4 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="px-4 py-3 rounded-2xl bg-panel border border-honey/60 shadow-2xl text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
+            <span id="toast-icon">🍯</span>
+            <span id="toast-text">Uloženo</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. HONEY JAR WITH FLOATING GOLD COINS — VECTOR SVG & 512x512 PNG ENGINE
+        // =========================================================================
+        const HONEY_JAR_SVG = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <defs>
+                <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#17130C"/>
+                    <stop offset="100%" stop-color="#090806"/>
+                </linearGradient>
+                <linearGradient id="honeyGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FFD166"/>
+                    <stop offset="45%" stop-color="#F5B027"/>
+                    <stop offset="100%" stop-color="#C87606"/>
+                </linearGradient>
+                <linearGradient id="lidGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#8C581A"/>
+                    <stop offset="50%" stop-color="#D4943A"/>
+                    <stop offset="100%" stop-color="#6F4311"/>
+                </linearGradient>
+                <linearGradient id="coinGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FFF3B0"/>
+                    <stop offset="50%" stop-color="#FFD166"/>
+                    <stop offset="100%" stop-color="#D9820B"/>
+                </linearGradient>
+            </defs>
+            <!-- Rounded App Icon Dark Obsidian Background -->
+            <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+            <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#F5B027" stroke-opacity="0.24" stroke-width="6"/>
+
+            <!-- Subtle Ambient Golden Glow Behind Jar -->
+            <circle cx="256" cy="285" r="175" fill="#F5B027" fill-opacity="0.12"/>
+
+            <!-- Glass Jar Outer Silhouette -->
+            <path d="M164 148 H348 C374 176 396 212 396 265 V382 C396 422 364 446 324 446 H188 C148 446 116 422 116 382 V265 C116 212 138 176 164 148 Z"
+                  fill="#261F14" stroke="#FFE49E" stroke-opacity="0.55" stroke-width="10"/>
+
+            <!-- Golden Honey Liquid Inside Jar -->
+            <path d="M128 232 Q192 216 256 232 T384 232 V378 C384 410 356 432 322 432 H190 C156 432 128 410 128 378 Z"
+                  fill="url(#honeyGrad)"/>
+
+            <!-- Floating Shiny Gold Coin 1 (Bottom Left) -->
+            <g transform="translate(195, 362) rotate(-18)">
+                <circle cx="0" cy="0" r="38" fill="url(#coinGrad)" stroke="#9C5700" stroke-width="5"/>
+                <circle cx="0" cy="0" r="28" fill="none" stroke="#B86B04" stroke-width="2.5" stroke-dasharray="5 3"/>
+                <text x="0" y="11" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="32" fill="#874800">$</text>
+            </g>
+
+            <!-- Floating Shiny Gold Coin 2 (Center Right, Larger) -->
+            <g transform="translate(308, 326) rotate(16)">
+                <circle cx="0" cy="0" r="43" fill="url(#coinGrad)" stroke="#9C5700" stroke-width="5.5"/>
+                <circle cx="0" cy="0" r="32" fill="none" stroke="#B86B04" stroke-width="2.5"/>
+                <text x="0" y="13" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="36" fill="#874800">Kč</text>
+            </g>
+
+            <!-- Floating Shiny Gold Coin 3 (Upper Middle Partially Submerged) -->
+            <g transform="translate(232, 266) rotate(8)">
+                <circle cx="0" cy="0" r="31" fill="url(#coinGrad)" stroke="#9C5700" stroke-width="4.5"/>
+                <circle cx="0" cy="0" r="22" fill="none" stroke="#B86B04" stroke-width="2"/>
+                <text x="0" y="10" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="25" fill="#874800">$</text>
+            </g>
+
+            <!-- Honey Bubbles & Translucent Top Honey Glaze Over Coins -->
+            <path d="M128 242 Q192 256 256 242 T384 242 V378 C384 410 356 432 322 432 H190 C156 432 128 410 128 378 Z"
+                  fill="#F5B027" fill-opacity="0.22"/>
+            <circle cx="165" cy="295" r="8" fill="#FFF5CC" fill-opacity="0.6"/>
+            <circle cx="348" cy="390" r="7" fill="#FFF5CC" fill-opacity="0.55"/>
+            <circle cx="262" cy="396" r="10" fill="#FFF5CC" fill-opacity="0.45"/>
+
+            <!-- Dripping Honey Collar Under Lid -->
+            <path d="M158 148 H354 V166 C338 166 334 196 320 196 C306 196 304 172 288 172 C272 172 270 208 254 208 C238 208 236 174 218 174 C202 174 198 192 184 192 C170 192 170 166 158 166 Z"
+                  fill="#FFD166"/>
+
+            <!-- Left Specular Glass Highlight -->
+            <path d="M144 218 C136 248 136 335 140 382" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="12" stroke-linecap="round"/>
+
+            <!-- Ribbed Golden/Wooden Jar Lid & Neck -->
+            <rect x="152" y="122" width="208" height="28" rx="12" fill="#F5B027" stroke="#78450A" stroke-width="4"/>
+            <rect x="142" y="78" width="228" height="48" rx="18" fill="url(#lidGrad)" stroke="#FFD166" stroke-opacity="0.6" stroke-width="4"/>
+            <!-- Honey Twine Bow Accent -->
+            <line x1="150" y1="136" x2="362" y2="136" stroke="#78450A" stroke-width="5"/>
+        </svg>`;
+
+        let generatedIconDataURL = '';
+
+        function initHoneyJarBrandAndPWA() {
+            document.getElementById('brand-jar-logo').innerHTML = HONEY_JAR_SVG;
+            document.getElementById('empty-jar-preview').innerHTML = HONEY_JAR_SVG;
+            document.getElementById('pwa-jar-card-preview').innerHTML = HONEY_JAR_SVG;
+
+            // Render SVG onto an offscreen 512x512 Canvas to produce a crisp PNG for iOS/Android icons
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            const svgBlob = new Blob([HONEY_JAR_SVG], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+
+            img.onload = () => {
+                ctx.drawImage(img, 0, 0, 512, 512);
+                URL.revokeObjectURL(url);
+                try {
+                    generatedIconDataURL = canvas.toDataURL('image/png');
+                    document.getElementById('dynamic-favicon').href = generatedIconDataURL;
+                    document.getElementById('dynamic-apple-icon').href = generatedIconDataURL;
+
+                    // Also update inline dynamic manifest fallback when opened as single file locally
+                    const dynamicManifest = {
+                        name: 'money honey',
+                        short_name: 'money honey',
+                        description: 'Lokální vizuální osobní finance',
+                        start_url: './index.html',
+                        display: 'standalone',
+                        background_color: '#0A0907',
+                        theme_color: '#F5B027',
+                        icons: [
+                            { src: generatedIconDataURL, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                        ]
+                    };
+                    // Only swap to data-url manifest if running via file:// or preview iframe where ./manifest.json doesn't exist
+                    if (location.protocol === 'file:' || location.hostname.includes('usercontent') || location.hostname === '') {
+                        document.getElementById('dynamic-manifest').href =
+                            'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(dynamicManifest));
+                    }
+                } catch (e) {}
+            };
+            img.src = url;
+        }
+
+        // =========================================================================
+        // 2. EXACT 12 WALLET BY BUDGETBAKERS CATEGORIES & SUBCATEGORIES
+        // =========================================================================
+        const DEFAULT_WALLET_CATEGORIES = [
+            {
+                id: 'jidlo_a_piti',
+                name: 'Jídlo a pití',
+                icon: '🍴',
+                color: '#E05252',
+                type: 'EXPENSE',
+                subs: ['Jídlo a pití', 'Obědy', 'Restaurace (ostatní)', 'Kafíčka', 'Fast food', 'Potraviny', 'Zachráněné jídlo']
+            },
+            {
+                id: 'nakupy',
+                name: 'Nákupy',
+                icon: '🛍️',
+                color: '#4DB8E8',
+                type: 'EXPENSE',
+                subs: ['Nákupy', 'Drogerie', 'Volný čas', 'Kancelář, nářadí', 'Dárky, radosti', 'Elektronika, příslušenství', 'Mazlíčci, zvířata', 'Domácnost, zahrada', 'Děti', 'Zdraví, krása', 'Klenoty, módní doplňky', 'Oděvy a obuv']
+            },
+            {
+                id: 'bydleni',
+                name: 'Bydlení',
+                icon: '🏠',
+                color: '#E59A3C',
+                type: 'EXPENSE',
+                subs: ['Bydlení', 'Pojištění majetku', 'Údržba, opravy', 'Služby', 'Nájemné']
+            },
+            {
+                id: 'doprava',
+                name: 'Doprava',
+                icon: '🚌',
+                color: '#8FA3B0',
+                type: 'EXPENSE',
+                subs: ['Doprava', 'Skutry/koloběžky', 'Dálková doprava', 'Taxi', 'Veřejná doprava']
+            },
+            {
+                id: 'vozidlo',
+                name: 'Vozidlo',
+                icon: '🚗',
+                color: '#A83EE8',
+                type: 'EXPENSE',
+                subs: ['Vozidlo', 'Půjčování', 'Údržba vozidel', 'Parkování', 'Palivo']
+            },
+            {
+                id: 'zivot_zabava',
+                name: 'Život, zábava',
+                icon: '🎉',
+                color: '#5BB83B',
+                type: 'EXPENSE',
+                subs: ['Život, zábava', 'Loterie, hazard', 'Alkohol, tabák', 'Charita, dary', 'Dovolená, výlety, hotely', 'Televize, streaming', 'Knihy, audio, předplatné', 'Vzdělávání, osobní rozvoj', 'Koníčky', 'CHLAST', 'Kultura, sportovní akce', 'Aktivní sport, fitness', 'Wellness, krása', 'Zdravotní péče, lékař']
+            },
+            {
+                id: 'komunikace_pc',
+                name: 'Komunikace, PC',
+                icon: '💻',
+                color: '#4E6CE8',
+                type: 'EXPENSE',
+                subs: ['Komunikace, PC', 'Poštovní služby', 'Software, aplikace, hry', 'Internet', 'Telefon, mobil']
+            },
+            {
+                id: 'financni_vydaje',
+                name: 'Finanční výdaje',
+                icon: '🪙',
+                color: '#38B29A',
+                type: 'EXPENSE',
+                subs: ['Finanční výdaje', 'Alimenty', 'Poplatky', 'Poradenství', 'Pokuty', 'Dary (ČvT)', 'Pojištění', 'Daně']
+            },
+            {
+                id: 'investice',
+                name: 'Investice',
+                icon: '📈',
+                color: '#E84C88',
+                type: 'EXPENSE',
+                subs: ['Investice', 'Sbírky', 'Spoření', 'Finanční investice', 'Vozidla, movitý majetek', 'Nemovitosti']
+            },
+            {
+                id: 'prijem',
+                name: 'Příjem',
+                icon: '💰',
+                color: '#F5B027',
+                type: 'INCOME',
+                subs: ['Příjem', 'Dárky', 'Alimenty', 'Refundace (daň, nákup)', 'Loterie, hazard', 'Příjem ze zapůjčení', 'Příjem z pronájmu', 'Prodej', 'Plat, mzda, fakturace']
+            },
+            {
+                id: 'ostatni',
+                name: 'Ostatní',
+                icon: '📋',
+                color: '#7A7F87',
+                type: 'EXPENSE',
+                subs: ['Ostatní', 'Chybí', 'Kryštof - školka']
+            },
+            {
+                id: 'nezname',
+                name: 'Neznámé',
+                icon: '❓',
+                color: '#52565E',
+                type: 'BOTH',
+                subs: ['Nezařazený výdaj', 'Nezařazený příjem']
+            }
+        ];
+
+        const DEFAULT_BUDGETS = {
+            total: 45000,
+            jidlo_a_piti: 12000,
+            zivot_zabava: 6500,
+            nakupy: 6000
+        };
+
+        // =========================================================================
+        // 3. LOCAL INDEXEDDB ENGINE (`money_honey_db`)
+        // =========================================================================
+        const DB_NAME = 'money_honey_db';
+        const DB_VERSION = 1;
+
+        class HoneyDB {
+            constructor() {
+                this.db = null;
+            }
+            async init() {
+                if (!('indexedDB' in window)) return;
+                return new Promise((resolve) => {
+                    const req = indexedDB.open(DB_NAME, DB_VERSION);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains('store')) {
+                            db.createObjectStore('store');
+                        }
+                    };
+                    req.onsuccess = (e) => { this.db = e.target.result; resolve(); };
+                    req.onerror = () => resolve();
+                });
+            }
+            async get(key, fallback) {
+                if (this.db) {
+                    return new Promise((resolve) => {
+                        try {
+                            const tx = this.db.transaction('store', 'readonly');
+                            const req = tx.objectStore('store').get(key);
+                            req.onsuccess = () => resolve(req.result !== undefined ? req.result : fallback);
+                            req.onerror = () => resolve(fallback);
+                        } catch (e) { resolve(fallback); }
+                    });
+                }
+                try {
+                    const raw = localStorage.getItem('mh_' + key);
+                    return raw ? JSON.parse(raw) : fallback;
+                } catch (e) { return fallback; }
+            }
+            async set(key, value) {
+                if (this.db) {
+                    return new Promise((resolve) => {
+                        try {
+                            const tx = this.db.transaction('store', 'readwrite');
+                            tx.objectStore('store').put(value, key);
+                            tx.oncomplete = () => resolve();
+                            tx.onerror = () => resolve();
+                        } catch (e) { resolve(); }
+                    });
+                }
+                try { localStorage.setItem('mh_' + key, JSON.stringify(value)); } catch (e) {}
+            }
+        }
+
+        const db = new HoneyDB();
+
+        // =========================================================================
+        // 4. STATE & HELPERS
+        // =========================================================================
+        const nowDate = new Date();
+        let appState = {
+            categories: JSON.parse(JSON.stringify(DEFAULT_WALLET_CATEGORIES)),
+            transactions: [],     // { id, type: 'EXPENSE'|'INCOME', amount, date: 'YYYY-MM-DD', category, subcategory, note, occKey? }
+            recurring: [],        // { id, title, type, amount, category, subcategory, freq: 'MONTHLY'|'WEEKLY', startDate }
+            budgets: { ...DEFAULT_BUDGETS },
+            weekendLabels: {},    // { '2026-12-11': 'Hory – Špindl', '2026-12-04': 'Liberec' }
+            isDemo: false,
+            selectedYear: nowDate.getFullYear(),
+            selectedMonth: nowDate.getMonth(), // 0..11
+            curveCatFilter: 'ALL',
+            sankeyShowSubs: false,
+            bubbleDrillCat: null
+        };
+
+        async function persistAll() {
+            await db.set('categories', appState.categories);
+            await db.set('transactions', appState.transactions);
+            await db.set('recurring', appState.recurring);
+            await db.set('budgets', appState.budgets);
+            await db.set('weekendLabels', appState.weekendLabels);
+            await db.set('isDemo', appState.isDemo);
+        }
+
+        const CZECH_MONTHS = ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
+        const CZECH_MONTHS_SHORT = ['Led', 'Úno', 'Bře', 'Dub', 'Kvě', 'Čvn', 'Čvc', 'Srp', 'Zář', 'Říj', 'Lis', 'Pro'];
+
+        function todayISO() {
+            const d = new Date();
+            return formatYMD(d.getFullYear(), d.getMonth(), d.getDate());
+        }
+
+        function formatYMD(y, m0, d) {
+            return `${y}-${String(m0 + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+
+        function shiftYearMonth(y, m0, deltaMonths) {
+            const dt = new Date(y, m0 + deltaMonths, 1);
+            return { y: dt.getFullYear(), m0: dt.getMonth() };
+        }
+
+        function formatCZK(val) {
+            return Math.round(Number(val) || 0).toLocaleString('cs-CZ') + ' Kč';
+        }
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function normalizeText(s) {
+            return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        }
+
+        function getCategoryMeta(catId) {
+            return appState.categories.find(c => c.id === catId) ||
+                   appState.categories.find(c => c.id === 'ostatni') ||
+                   appState.categories[0];
+        }
+
+        function getCategoriesForType(type) {
+            return appState.categories.filter(c => c.type === type || c.type === 'BOTH');
+        }
+
+        function showToast(msg, icon = '🍯') {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            el.classList.remove('opacity-0', 'translate-y-3');
+            el.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => {
+                el.classList.remove('opacity-100', 'translate-y-0');
+                el.classList.add('opacity-0', 'translate-y-3');
+            }, 2600);
+        }
+
+        function askConfirm(title, msg, onOk) {
+            const m = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = msg;
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            const close = () => { m.classList.add('hidden'); m.classList.remove('flex'); };
+            document.getElementById('confirm-cancel').onclick = close;
+            document.getElementById('confirm-ok').onclick = () => { close(); onOk(); };
+        }
+
+        // =========================================================================
+        // 5. SMART WALLET BY BUDGETBAKERS CATEGORY & SUBCATEGORY MATCHER
+        // =========================================================================
+        function matchWalletCategory(rawCatString, isIncome) {
+            const desiredType = isIncome ? 'INCOME' : 'EXPENSE';
+            const cleanedRaw = String(rawCatString || '').trim();
+
+            if (!cleanedRaw) {
+                return {
+                    catId: 'nezname',
+                    sub: isIncome ? 'Nezařazený příjem' : 'Nezařazený výdaj',
+                    createdNew: false
+                };
+            }
+
+            // Support hierarchical paths like "Jídlo a pití > Restaurace (ostatní) > Kafíčka" or "Ostatní / Kryštof - školka"
+            const parts = cleanedRaw.split(/[>/|\\]/).map(p => p.trim()).filter(Boolean);
+            const leafName = parts[parts.length - 1];
+            const leafNorm = normalizeText(leafName);
+
+            const candidateCats = getCategoriesForType(desiredType);
+
+            // 1. Exact match on subcategory leaf within matching type (correctly separates Alimenty & Loterie, hazard by +/- sign!)
+            for (const cat of candidateCats) {
+                const exactSub = cat.subs.find(s => normalizeText(s) === leafNorm);
+                if (exactSub) {
+                    return { catId: cat.id, sub: exactSub, createdNew: false };
+                }
+            }
+
+            // 2. Exact match on main category name
+            for (const cat of candidateCats) {
+                if (normalizeText(cat.name) === leafNorm) {
+                    return { catId: cat.id, sub: cat.subs[0] || cat.name, createdNew: false };
+                }
+            }
+
+            // 3. Partial / fuzzy match on subcategory or legacy Wallet names (e.g. "Restaurace, fast-food" -> Fast food)
+            for (const cat of candidateCats) {
+                const partialSub = cat.subs.find(s => {
+                    const sn = normalizeText(s);
+                    return sn.length > 3 && (leafNorm.includes(sn) || sn.includes(leafNorm));
+                });
+                if (partialSub) {
+                    return { catId: cat.id, sub: partialSub, createdNew: false };
+                }
+            }
+
+            // 4. Never lose unrecognized categories: automatically add as new subcategory under Ostatní (or Příjem)
+            const fallbackCatId = isIncome ? 'prijem' : 'ostatni';
+            const targetCat = getCategoryMeta(fallbackCatId);
+            if (!targetCat.subs.some(s => normalizeText(s) === leafNorm)) {
+                targetCat.subs.push(leafName);
+            }
+            return { catId: targetCat.id, sub: leafName, createdNew: true };
+        }
+
+        // =========================================================================
+        // 6. RECURRING TRANSACTIONS AUTO-MATERIALIZER
+        // =========================================================================
+        function materializeRecurringTransactions() {
+            const today = todayISO();
+            let added = 0;
+
+            appState.recurring.forEach(rule => {
+                if (!rule.startDate || rule.startDate > today) return;
+                const [sy, sm, sd] = rule.startDate.split('-').map(Number);
+
+                if (rule.freq === 'MONTHLY') {
+                    let y = sy, m0 = sm - 1;
+                    const [ty, tm] = today.split('-').map(Number);
+                    let guard = 0;
+                    while ((y < ty || (y === ty && m0 <= tm - 1)) && guard++ < 120) {
+                        const daysInM = new Date(y, m0 + 1, 0).getDate();
+                        const occDate = formatYMD(y, m0, Math.min(sd, daysInM));
+                        if (occDate >= rule.startDate && occDate <= today) {
+                            const occKey = `${rule.id}_${occDate}`;
+                            if (!appState.transactions.some(t => t.occKey === occKey)) {
+                                appState.transactions.push({
+                                    id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                                    type: rule.type,
+                                    amount: Number(rule.amount),
+                                    date: occDate,
+                                    category: rule.category,
+                                    subcategory: rule.subcategory,
+                                    note: `🔁 ${rule.title}`,
+                                    occKey
+                                });
+                                added++;
+                            }
+                        }
+                        m0++;
+                        if (m0 > 11) { m0 = 0; y++; }
+                    }
+                } else if (rule.freq === 'WEEKLY') {
+                    let cur = new Date(sy, sm - 1, sd, 12, 0, 0);
+                    const end = new Date();
+                    end.setHours(23, 59, 59, 0);
+                    let guard = 0;
+                    while (cur <= end && guard++ < 300) {
+                        const occDate = formatYMD(cur.getFullYear(), cur.getMonth(), cur.getDate());
+                        const occKey = `${rule.id}_${occDate}`;
+                        if (!appState.transactions.some(t => t.occKey === occKey)) {
+                            appState.transactions.push({
+                                id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                                type: rule.type,
+                                amount: Number(rule.amount),
+                                date: occDate,
+                                category: rule.category,
+                                subcategory: rule.subcategory,
+                                note: `🔁 ${rule.title}`,
+                                occKey
+                            });
+                            added++;
+                        }
+                        cur.setDate(cur.getDate() + 7);
+                    }
+                }
+            });
+
+            if (added > 0) {
+                persistAll();
+                showToast(`Automaticky zapsáno ${added} opakovaných plateb`, '🔁');
+            }
+        }
+
+        function getUpcomingInSelectedMonth() {
+            const today = todayISO();
+            const y = appState.selectedYear;
+            const m0 = appState.selectedMonth;
+            const daysInM = new Date(y, m0 + 1, 0).getDate();
+            const mStart = formatYMD(y, m0, 1);
+            const mEnd = formatYMD(y, m0, daysInM);
+
+            const upcoming = [];
+            appState.recurring.forEach(rule => {
+                const [sy, sm, sd] = rule.startDate.split('-').map(Number);
+                if (rule.freq === 'MONTHLY') {
+                    const occDate = formatYMD(y, m0, Math.min(sd, daysInM));
+                    if (occDate > today && occDate >= rule.startDate && occDate >= mStart && occDate <= mEnd) {
+                        upcoming.push({ date: occDate, rule });
+                    }
+                } else if (rule.freq === 'WEEKLY') {
+                    let cur = new Date(sy, sm - 1, sd, 12, 0, 0);
+                    let guard = 0;
+                    while (guard++ < 400) {
+                        const occDate = formatYMD(cur.getFullYear(), cur.getMonth(), cur.getDate());
+                        if (occDate > mEnd) break;
+                        if (occDate > today && occDate >= mStart) upcoming.push({ date: occDate, rule });
+                        cur.setDate(cur.getDate() + 7);
+                    }
+                }
+            });
+            return upcoming.sort((a, b) => a.date.localeCompare(b.date));
+        }
+
+        // =========================================================================
+        // 7. DEMO DATA GENERATOR (Current Month, -1M, -2M, -12M + Named Weekends)
+        // =========================================================================
+        async function loadRichHistoricalDemo() {
+            const cy = appState.selectedYear;
+            const cm = appState.selectedMonth;
+            const p1 = shiftYearMonth(cy, cm, -1);
+            const p2 = shiftYearMonth(cy, cm, -2);
+            const p12 = shiftYearMonth(cy, cm, -12);
+
+            const txs = [];
+            let seq = 1;
+            const pushTx = (y, m0, day, type, amount, category, subcategory, note) => {
+                const maxD = new Date(y, m0 + 1, 0).getDate();
+                const d = Math.min(maxD, Math.max(1, day));
+                txs.push({
+                    id: 'demo_' + (seq++),
+                    type,
+                    amount,
+                    date: formatYMD(y, m0, d),
+                    category,
+                    subcategory,
+                    note
+                });
+            };
+
+            // Determine cutoff day if viewing current real-world month so current curve stops cleanly at today
+            const realNow = new Date();
+            const isCurrentRealMonth = (cy === realNow.getFullYear() && cm === realNow.getMonth());
+            const maxCurDay = isCurrentRealMonth ? realNow.getDate() : 28;
+
+            // Helper to populate realistic monthly baseline for past periods (-1M, -2M, -12M)
+            const seedPastMonth = (y, m0, scale, extraNote) => {
+                pushTx(y, m0, 2,  'INCOME',  Math.round(62000 * scale), 'prijem', 'Plat, mzda, fakturace', 'Výplata');
+                pushTx(y, m0, 3,  'EXPENSE', 16500, 'bydleni', 'Nájemné', 'Nájem byt');
+                pushTx(y, m0, 4,  'EXPENSE', 3400,  'bydleni', 'Služby', 'Zálohy energie');
+                pushTx(y, m0, 5,  'EXPENSE', 2400,  'ostatni', 'Kryštof - školka', 'Školka');
+                pushTx(y, m0, 6,  'EXPENSE', Math.round(2100 * scale), 'jidlo_a_piti', 'Potraviny', 'Velký nákup');
+                pushTx(y, m0, 8,  'EXPENSE', Math.round(1450 * scale), 'vozidlo', 'Palivo', 'Tankování');
+                pushTx(y, m0, 10, 'EXPENSE', Math.round(680 * scale),  'jidlo_a_piti', 'Kafíčka', 'Kavárna');
+                pushTx(y, m0, 12, 'EXPENSE', Math.round(2900 * scale), 'zivot_zabava', 'Dovolená, výlety, hotely', extraNote);
+                pushTx(y, m0, 14, 'EXPENSE', Math.round(1350 * scale), 'zivot_zabava', 'CHLAST', 'Pivo a drinky');
+                pushTx(y, m0, 16, 'EXPENSE', Math.round(1950 * scale), 'jidlo_a_piti', 'Potraviny', 'Rohlik nákup');
+                pushTx(y, m0, 19, 'EXPENSE', Math.round(2400 * scale), 'nakupy', 'Oděvy a obuv', 'Oblečení');
+                pushTx(y, m0, 21, 'EXPENSE', Math.round(1100 * scale), 'jidlo_a_piti', 'Obědy', 'Obědy v týdnu');
+                pushTx(y, m0, 24, 'EXPENSE', Math.round(3100 * scale), 'nakupy', 'Dárky, radosti', 'Dárky rodině');
+                pushTx(y, m0, 26, 'EXPENSE', Math.round(1600 * scale), 'jidlo_a_piti', 'Restaurace (ostatní)', 'Večeře');
+                pushTx(y, m0, 28, 'EXPENSE', 599,   'komunikace_pc', 'Internet', 'Optický internet');
+            };
+
+            seedPastMonth(p1.y,  p1.m0,  0.95, 'Víkend wellness');
+            seedPastMonth(p2.y,  p2.m0,  0.86, 'Podzimní výlet');
+            seedPastMonth(p12.y, p12.m0, 1.08, 'Loňské hory a dárky');
+
+            // Populate Selected Month up to maxCurDay
+            const addCur = (day, type, amount, cat, sub, note) => {
+                if (day <= maxCurDay) pushTx(cy, cm, day, type, amount, cat, sub, note);
+            };
+
+            addCur(2,  'INCOME',  64000, 'prijem', 'Plat, mzda, fakturace', 'Hlavní výplata');
+            addCur(3,  'EXPENSE', 16500, 'bydleni', 'Nájemné', 'Nájem byt');
+            addCur(3,  'EXPENSE', 3500,  'bydleni', 'Služby', 'Elektřina a plyn');
+            addCur(4,  'EXPENSE', 2400,  'ostatni', 'Kryštof - školka', 'Kryštof školka');
+            addCur(4,  'EXPENSE', 1290,  'vozidlo', 'Palivo', 'Nafta cesta do Liberce');
+            addCur(5,  'EXPENSE', 2350,  'zivot_zabava', 'Dovolená, výlety, hotely', 'Ještěd & Babylon');
+            addCur(5,  'EXPENSE', 1420,  'jidlo_a_piti', 'Restaurace (ostatní)', 'Oběd Liberec');
+            addCur(6,  'EXPENSE', 540,   'jidlo_a_piti', 'Kafíčka', 'Káva a zákusek');
+            addCur(8,  'INCOME',  6500,  'prijem', 'Prodej', 'Prodej vybavení');
+            addCur(8,  'EXPENSE', 1890,  'jidlo_a_piti', 'Potraviny', 'Týdenní nákup potravin');
+            addCur(9,  'EXPENSE', 240,   'jidlo_a_piti', 'Zachráněné jídlo', 'Nesnězeno balíček');
+            addCur(10, 'EXPENSE', 1150,  'nakupy', 'Děti', 'Zimní rukavice a knížka');
+            addCur(10, 'EXPENSE', 500,   'financni_vydaje', 'Dary (ČvT)', 'Člověk v tísni');
+            addCur(11, 'EXPENSE', 2890,  'nakupy', 'Dárky, radosti', 'Vánoční dárky');
+            addCur(11, 'EXPENSE', 1580,  'zivot_zabava', 'CHLAST', 'Páteční bar s partou');
+            addCur(12, 'EXPENSE', 3650,  'zivot_zabava', 'Dovolená, výlety, hotely', 'Skipasy a chata Špindl');
+            addCur(12, 'EXPENSE', 1740,  'jidlo_a_piti', 'Restaurace (ostatní)', 'Horská bouda večeře');
+            addCur(13, 'EXPENSE', 690,   'jidlo_a_piti', 'Fast food', 'Cesta domů z hor');
+            addCur(13, 'EXPENSE', 4000,  'investice', 'Finanční investice', 'Pravidelné ETF');
+            addCur(16, 'EXPENSE', 2100,  'jidlo_a_piti', 'Potraviny', 'Velký nákup');
+            addCur(19, 'EXPENSE', 1850,  'nakupy', 'Drogerie', 'DM drogerie');
+            addCur(22, 'EXPENSE', 2700,  'zivot_zabava', 'Kultura, sportovní akce', 'Koncert a lístky');
+
+            // Find actual weekends in selected month and label the first two ("Liberec", "Hory – Špindl")
+            const wkList = getMonthWeekends(cy, cm);
+            const wkLabels = { ...appState.weekendLabels };
+            if (wkList[0]) wkLabels[wkList[0].key] = 'Liberec';
+            if (wkList[1]) wkLabels[wkList[1].key] = 'Hory – Špindl';
+
+            appState.transactions = txs;
+            appState.weekendLabels = wkLabels;
+            appState.recurring = [
+                { id: 'r1', title: 'Nájem byt', type: 'EXPENSE', amount: 16500, category: 'bydleni', subcategory: 'Nájemné', freq: 'MONTHLY', startDate: formatYMD(cy, cm, 3) },
+                { id: 'r2', title: 'Kryštof - školka', type: 'EXPENSE', amount: 2400, category: 'ostatni', subcategory: 'Kryštof - školka', freq: 'MONTHLY', startDate: formatYMD(cy, cm, 4) },
+                { id: 'r3', title: 'Streaming & Hudba', type: 'EXPENSE', amount: 399, category: 'zivot_zabava', subcategory: 'Televize, streaming', freq: 'MONTHLY', startDate: formatYMD(cy, cm, 18) },
+                { id: 'r4', title: 'Člověk v tísni', type: 'EXPENSE', amount: 500, category: 'financni_vydaje', subcategory: 'Dary (ČvT)', freq: 'MONTHLY', startDate: formatYMD(cy, cm, 10) }
+            ];
+            appState.budgets = { total: 46000, jidlo_a_piti: 11000, zivot_zabava: 8500, nakupy: 7500 };
+            appState.isDemo = true;
+            appState.bubbleDrillCat = null;
+
+            await persistAll();
+            renderEverything();
+            showToast('Demo data vč. 4 období a pojmenovaných víkendů nahrána!');
+        }
+
+        async function wipeTransactionsClean() {
+            appState.transactions = [];
+            appState.recurring = [];
+            appState.weekendLabels = {};
+            appState.isDemo = false;
+            appState.bubbleDrillCat = null;
+            await persistAll();
+            renderEverything();
+            showToast('Záznamy smazány — čistý stůl připraven!', '🧹');
+        }
+
+        // =========================================================================
+        // 8. VISUALIZATION A: CUMULATIVE SPENDING CURVE (-1M, -2M, -12M)
+        // =========================================================================
+        function getMonthTxFor(y, m0) {
+            const prefix = `${y}-${String(m0 + 1).padStart(2, '0')}`;
+            return appState.transactions.filter(t => t.date && t.date.startsWith(prefix));
+        }
+
+        function buildCumulativeSeries(y, m0, catFilter, stopAtDay = null) {
+            const daysInM = new Date(y, m0 + 1, 0).getDate();
+            const daily = new Array(32).fill(0);
+            const txs = getMonthTxFor(y, m0).filter(t =>
+                t.type === 'EXPENSE' && (catFilter === 'ALL' || t.category === catFilter)
+            );
+            txs.forEach(t => {
+                const d = Number(t.date.split('-')[2]);
+                if (d >= 1 && d <= 31) daily[d] += t.amount;
+            });
+
+            const limitDay = stopAtDay !== null ? Math.min(daysInM, stopAtDay) : daysInM;
+            const points = [];
+            let running = 0;
+            for (let d = 1; d <= 31; d++) {
+                if (d <= limitDay) {
+                    running += daily[d];
+                    points.push({ day: d, val: running });
+                } else {
+                    points.push({ day: d, val: null });
+                }
+            }
+            return { points, totalAtEnd: running, limitDay, daysInM };
+        }
+
+        function renderCumulativeComparisonChart() {
+            const svg = document.getElementById('curve-svg');
+            const pillsEl = document.getElementById('curve-summary-pills');
+            const hoverBox = document.getElementById('curve-hover-box');
+            svg.innerHTML = '';
+
+            const cy = appState.selectedYear;
+            const cm = appState.selectedMonth;
+            const p1 = shiftYearMonth(cy, cm, -1);
+            const p2 = shiftYearMonth(cy, cm, -2);
+            const p12 = shiftYearMonth(cy, cm, -12);
+
+            const realNow = new Date();
+            const isViewingCurrentMonth = (cy === realNow.getFullYear() && cm === realNow.getMonth());
+            const isViewingFutureMonth = (cy > realNow.getFullYear() || (cy === realNow.getFullYear() && cm > realNow.getMonth()));
+            const stopDay = isViewingCurrentMonth ? realNow.getDate() : (isViewingFutureMonth ? 0 : null);
+
+            const catFilter = appState.curveCatFilter;
+
+            const sCur = buildCumulativeSeries(cy, cm, catFilter, stopDay);
+            const sP1  = buildCumulativeSeries(p1.y, p1.m0, catFilter, null);
+            const sP2  = buildCumulativeSeries(p2.y, p2.m0, catFilter, null);
+            const sP12 = buildCumulativeSeries(p12.y, p12.m0, catFilter, null);
+
+            const seriesDefs = [
+                { key: 'cur', label: `${CZECH_MONTHS_SHORT[cm]} ${cy} (vybraný)`, color: '#F5B027', width: 3.6, dash: '', data: sCur, glow: true },
+                { key: 'p1',  label: `${CZECH_MONTHS_SHORT[p1.m0]} ${p1.y} (-1M)`, color: '#38BDF8', width: 2.1, dash: '', data: sP1, glow: false },
+                { key: 'p2',  label: `${CZECH_MONTHS_SHORT[p2.m0]} ${p2.y} (-2M)`, color: '#94A3B8', width: 1.9, dash: '6 4', data: sP2, glow: false },
+                { key: 'p12', label: `${CZECH_MONTHS_SHORT[p12.m0]} ${p12.y} (loni)`, color: '#F472B6', width: 2.2, dash: '', data: sP12, glow: false }
+            ];
+
+            // Compare at the same reference day (today's day if current month, else day 31)
+            const refDay = Math.max(1, sCur.limitDay || 1);
+            const valAtDay = (ser, d) => {
+                const idx = Math.min(d, ser.daysInM) - 1;
+                return idx >= 0 && ser.points[idx] && ser.points[idx].val !== null ? ser.points[idx].val : ser.totalAtEnd;
+            };
+            const curRefVal = sCur.limitDay > 0 ? valAtDay(sCur, refDay) : 0;
+
+            pillsEl.innerHTML = seriesDefs.map((s, idx) => {
+                const cmpVal = idx === 0 ? curRefVal : valAtDay(s.data, refDay);
+                let diffBadge = '';
+                if (idx > 0 && cmpVal > 0) {
+                    const diff = curRefVal - cmpVal;
+                    const sign = diff > 0 ? '+' : '';
+                    const cls = diff <= 0 ? 'text-emerald-400' : 'text-rose-400';
+                    diffBadge = `<span class="${cls} font-bold ml-1">(${sign}${formatCZK(diff)} k ${refDay}. dni)</span>`;
+                }
+                return `
+                    <div class="px-3 py-2.5 rounded-2xl bg-obsidian/70 border border-borderHoney flex flex-col justify-between">
+                        <div class="flex items-center gap-2 text-[11px] font-bold text-amber-100/75">
+                            <span class="w-3 h-1.5 rounded-full inline-block" style="background:${s.color}"></span>
+                            <span class="truncate">${s.label}</span>
+                        </div>
+                        <div class="mt-1 text-xs sm:text-sm font-black text-white tabular-nums">
+                            ${formatCZK(s.data.totalAtEnd)}
+                        </div>
+                        <div class="text-[10px] text-amber-100/50 truncate">
+                            ${idx === 0 ? `Stav k ${refDay}. dni měsíce` : `K ${refDay}. dni: ${formatCZK(cmpVal)}`} ${diffBadge}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const maxVal = Math.max(
+                1000,
+                ...seriesDefs.flatMap(s => s.data.points.map(p => p.val || 0))
+            ) * 1.08;
+
+            const W = 860, H = 280;
+            const padL = 64, padR = 20, padT = 18, padB = 30;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+
+            const xForDay = (d) => padL + ((d - 1) / 30) * plotW;
+            const yForVal = (v) => padT + plotH - (v / maxVal) * plotH;
+
+            // Grid lines & Y-axis labels
+            for (let i = 0; i <= 4; i++) {
+                const v = (maxVal / 4) * i;
+                const y = yForVal(v);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', padL);
+                line.setAttribute('x2', W - padR);
+                line.setAttribute('y1', y);
+                line.setAttribute('y2', y);
+                line.setAttribute('stroke', '#2C261B');
+                line.setAttribute('stroke-width', '1');
+                svg.appendChild(line);
+
+                const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                lbl.setAttribute('x', padL - 8);
+                lbl.setAttribute('y', y + 4);
+                lbl.setAttribute('text-anchor', 'end');
+                lbl.setAttribute('fill', '#9C8F7A');
+                lbl.setAttribute('font-size', '10.5');
+                lbl.setAttribute('font-weight', '600');
+                lbl.textContent = v >= 1000 ? `${Math.round(v / 1000)}k` : '0';
+                svg.appendChild(lbl);
+            }
+
+            // X-axis day ticks
+            [1, 5, 10, 15, 20, 25, 31].forEach(d => {
+                const x = xForDay(d);
+                const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                t.setAttribute('x', x);
+                t.setAttribute('y', H - 8);
+                t.setAttribute('text-anchor', 'middle');
+                t.setAttribute('fill', '#9C8F7A');
+                t.setAttribute('font-size', '10.5');
+                t.setAttribute('font-weight', '600');
+                t.textContent = `${d}.`;
+                svg.appendChild(t);
+            });
+
+            // Subtle golden area under selected month curve
+            const curValid = sCur.points.filter(p => p.val !== null);
+            if (curValid.length > 1) {
+                const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+                defs.innerHTML = `
+                    <linearGradient id="honeyCurveArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#F5B027" stop-opacity="0.30"/>
+                        <stop offset="100%" stop-color="#F5B027" stop-opacity="0.0"/>
+                    </linearGradient>`;
+                svg.appendChild(defs);
+
+                const areaPts = curValid.map(p => `${xForDay(p.day)},${yForVal(p.val)}`).join(' L ');
+                const firstX = xForDay(curValid[0].day);
+                const lastX = xForDay(curValid[curValid.length - 1].day);
+                const baseY = yForVal(0);
+                const area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                area.setAttribute('d', `M ${firstX},${baseY} L ${areaPts} L ${lastX},${baseY} Z`);
+                area.setAttribute('fill', 'url(#honeyCurveArea)');
+                svg.appendChild(area);
+            }
+
+            // Draw the 4 Curves (draw historical first, selected month on top)
+            [...seriesDefs].reverse().forEach(s => {
+                const valid = s.data.points.filter(p => p.val !== null);
+                if (!valid.length) return;
+                const dStr = valid.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xForDay(p.day).toFixed(1)} ${yForVal(p.val).toFixed(1)}`).join(' ');
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', dStr);
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke', s.color);
+                path.setAttribute('stroke-width', s.width);
+                path.setAttribute('stroke-linecap', 'round');
+                path.setAttribute('stroke-linejoin', 'round');
+                if (s.dash) path.setAttribute('stroke-dasharray', s.dash);
+                if (s.glow) path.setAttribute('style', 'filter: drop-shadow(0 0 8px rgba(245,176,39,0.45));');
+                svg.appendChild(path);
+
+                // Endpoint dot for current month
+                if (s.glow && valid.length > 0) {
+                    const last = valid[valid.length - 1];
+                    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    dot.setAttribute('cx', xForDay(last.day));
+                    dot.setAttribute('cy', yForVal(last.val));
+                    dot.setAttribute('r', '5.5');
+                    dot.setAttribute('fill', '#FFD166');
+                    dot.setAttribute('stroke', '#0A0907');
+                    dot.setAttribute('stroke-width', '2');
+                    svg.appendChild(dot);
+                }
+            });
+
+            // Interactive Hover Vertical Scrubber Line
+            const scrubLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            scrubLine.setAttribute('y1', padT);
+            scrubLine.setAttribute('y2', padT + plotH);
+            scrubLine.setAttribute('stroke', '#FFD166');
+            scrubLine.setAttribute('stroke-width', '1.5');
+            scrubLine.setAttribute('stroke-dasharray', '4 3');
+            scrubLine.style.display = 'none';
+            svg.appendChild(scrubLine);
+
+            const hitRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            hitRect.setAttribute('x', padL);
+            hitRect.setAttribute('y', padT);
+            hitRect.setAttribute('width', plotW);
+            hitRect.setAttribute('height', plotH);
+            hitRect.setAttribute('fill', 'transparent');
+            hitRect.style.cursor = 'crosshair';
+
+            hitRect.addEventListener('pointermove', (e) => {
+                const rect = svg.getBoundingClientRect();
+                const relX = ((e.clientX - rect.left) / rect.width) * W;
+                const day = Math.max(1, Math.min(31, Math.round(((relX - padL) / plotW) * 30) + 1));
+                const sx = xForDay(day);
+                scrubLine.setAttribute('x1', sx);
+                scrubLine.setAttribute('x2', sx);
+                scrubLine.style.display = 'block';
+
+                const itemsHTML = seriesDefs.map(s => {
+                    const pt = s.data.points[day - 1];
+                    const txt = (pt && pt.val !== null) ? formatCZK(pt.val) : '—';
+                    return `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span><span class="text-amber-100/70">${s.label.split(' ')[0]}:</span><strong class="text-white tabular-nums">${txt}</strong></span>`;
+                }).join('');
+
+                hoverBox.innerHTML = `<span class="font-black text-honeyLight">${day}. den v měsíci:</span><div class="flex flex-wrap items-center gap-3">${itemsHTML}</div>`;
+                hoverBox.classList.remove('hidden');
+            });
+
+            hitRect.addEventListener('pointerleave', () => {
+                scrubLine.style.display = 'none';
+                hoverBox.classList.add('hidden');
+            });
+
+            svg.appendChild(hitRect);
+        }
+
+        // =========================================================================
+        // 9. VISUALIZATION B: SANKEY DIAGRAM ("ŘEKA PENĚZ")
+        // =========================================================================
+        function renderSankeyDiagram(monthTxs) {
+            const svg = document.getElementById('sankey-svg');
+            const tooltip = document.getElementById('sankey-tooltip');
+            svg.innerHTML = '';
+
+            const incomes = monthTxs.filter(t => t.type === 'INCOME');
+            const expenses = monthTxs.filter(t => t.type === 'EXPENSE');
+
+            const totalIncome = incomes.reduce((s, t) => s + t.amount, 0);
+            const totalExpense = expenses.reduce((s, t) => s + t.amount, 0);
+            const flowTotal = Math.max(totalIncome, totalExpense);
+
+            if (flowTotal <= 0) {
+                svg.innerHTML = `<text x="460" y="195" text-anchor="middle" fill="#8A7E6A" font-size="14" font-weight="600">Zatím žádné transakce v tomto měsíci pro řeku peněz.</text>`;
+                return;
+            }
+
+            const W = 920, H = 390;
+            const usableH = H - 44;
+
+            // Left Income Nodes (grouped by Income subcategory so Salary vs Sales vs Gifts show cleanly!)
+            const leftMap = new Map();
+            incomes.forEach(t => {
+                const meta = getCategoryMeta(t.category);
+                const key = t.subcategory || meta.name;
+                const cur = leftMap.get(key) || { id: key, label: `💰 ${key}`, value: 0, color: '#F5B027' };
+                cur.value += t.amount;
+                leftMap.set(key, cur);
+            });
+            if (totalExpense > totalIncome) {
+                leftMap.set('_reserve', {
+                    id: '_reserve',
+                    label: '⚠️ Čerpání rezervy',
+                    value: totalExpense - totalIncome,
+                    color: '#F43F5E'
+                });
+            }
+            const leftNodes = Array.from(leftMap.values()).sort((a, b) => b.value - a.value);
+
+            // Right Category Nodes + Surplus
+            const rightMap = new Map();
+            expenses.forEach(t => {
+                const meta = getCategoryMeta(t.category);
+                const cur = rightMap.get(meta.id) || { id: meta.id, label: `${meta.icon} ${meta.name}`, value: 0, color: meta.color, subs: new Map() };
+                cur.value += t.amount;
+                const sub = t.subcategory || meta.name;
+                cur.subs.set(sub, (cur.subs.get(sub) || 0) + t.amount);
+                rightMap.set(meta.id, cur);
+            });
+            if (totalIncome > totalExpense) {
+                const surplus = totalIncome - totalExpense;
+                rightMap.set('_surplus', {
+                    id: '_surplus',
+                    label: '🍯 Ušetřeno (Přebytek)',
+                    value: surplus,
+                    color: '#10B981',
+                    subs: new Map([['Čistá úspora', surplus]])
+                });
+            }
+            const rightNodes = Array.from(rightMap.values()).sort((a, b) => b.value - a.value);
+
+            const showSubs = appState.sankeyShowSubs;
+            const xLeft = 20;
+            const xHub = showSubs ? 275 : 385;
+            const xCat = showSubs ? 560 : 720;
+            const xSub = 775;
+            const nodeW = 14;
+
+            const scaleY = (usableH - Math.max(leftNodes.length, rightNodes.length) * 8) / flowTotal;
+
+            const layoutColumn = (nodes, gap) => {
+                const tot = nodes.reduce((s, n) => s + Math.max(6, n.value * scaleY), 0) + Math.max(0, nodes.length - 1) * gap;
+                let y = (H - tot) / 2;
+                nodes.forEach(n => {
+                    n.h = Math.max(6, n.value * scaleY);
+                    n.y = y;
+                    y += n.h + gap;
+                });
+            };
+
+            layoutColumn(leftNodes, 10);
+            layoutColumn(rightNodes, 8);
+
+            const hubH = Math.max(24, flowTotal * scaleY);
+            const hubY = (H - hubH) / 2;
+
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            svg.appendChild(defs);
+
+            const drawCurve = (x0, y0, x1, y1, th, gid, c0, c1, title, amount) => {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+                g.setAttribute('id', gid);
+                g.setAttribute('x1', '0%'); g.setAttribute('y1', '0%');
+                g.setAttribute('x2', '100%'); g.setAttribute('y2', '0%');
+                g.innerHTML = `<stop offset="0%" stop-color="${c0}"/><stop offset="100%" stop-color="${c1}"/>`;
+                defs.appendChild(g);
+
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const mx = (x0 + x1) / 2;
+                p.setAttribute('d', `M ${x0} ${y0} C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`);
+                p.setAttribute('fill', 'none');
+                p.setAttribute('stroke', `url(#${gid})`);
+                p.setAttribute('stroke-width', Math.max(2, th));
+                p.setAttribute('stroke-opacity', '0.5');
+                p.setAttribute('class', 'sankey-link cursor-pointer');
+
+                p.addEventListener('pointermove', (e) => {
+                    const pct = Math.round((amount / flowTotal) * 100);
+                    tooltip.innerHTML = `<div class="font-bold text-white">${escapeHTML(title)}</div><div class="text-honeyLight font-black">${formatCZK(amount)} <span class="text-amber-100/60 font-normal">(${pct} %)</span></div>`;
+                    tooltip.style.left = (e.clientX + 14) + 'px';
+                    tooltip.style.top = (e.clientY - 12) + 'px';
+                    tooltip.classList.remove('hidden');
+                });
+                p.addEventListener('pointerleave', () => tooltip.classList.add('hidden'));
+                svg.appendChild(p);
+            };
+
+            let inOff = hubY;
+            leftNodes.forEach((ln, i) => {
+                const th = (ln.value / flowTotal) * hubH;
+                drawCurve(xLeft + nodeW, ln.y + ln.h / 2, xHub, inOff + th / 2, th, `skL_${i}`, ln.color, '#F5B027', `${ln.label} → Rozpočet`, ln.value);
+                inOff += th;
+            });
+
+            let outOff = hubY;
+            rightNodes.forEach((rn, i) => {
+                const th = (rn.value / flowTotal) * hubH;
+                drawCurve(xHub + nodeW, outOff + th / 2, xCat, rn.y + rn.h / 2, rn.h, `skR_${i}`, '#F5B027', rn.color, `Rozpočet → ${rn.label}`, rn.value);
+                outOff += th;
+            });
+
+            const subNodes = [];
+            if (showSubs) {
+                rightNodes.forEach(rn => {
+                    Array.from(rn.subs.entries()).sort((a, b) => b[1] - a[1]).forEach(([sName, val]) => {
+                        subNodes.push({ parent: rn, label: sName, value: val, color: rn.color });
+                    });
+                });
+                const subScale = Math.min(scaleY, (usableH - subNodes.length * 4) / flowTotal);
+                const totSub = subNodes.reduce((s, n) => s + Math.max(3.5, n.value * subScale), 0) + Math.max(0, subNodes.length - 1) * 4.5;
+                let sy = (H - totSub) / 2;
+                const pOffMap = new Map();
+                subNodes.forEach((sn, idx) => {
+                    sn.h = Math.max(3.5, sn.value * subScale);
+                    sn.y = sy;
+                    sy += sn.h + 4.5;
+                    const po = pOffMap.get(sn.parent.id) || sn.parent.y;
+                    const pTh = (sn.value / sn.parent.value) * sn.parent.h;
+                    drawCurve(xCat + nodeW, po + pTh / 2, xSub, sn.y + sn.h / 2, sn.h, `skS_${idx}`, sn.parent.color, sn.color, `${sn.parent.label} → ${sn.label}`, sn.value);
+                    pOffMap.set(sn.parent.id, po + pTh);
+                });
+            }
+
+            const drawBar = (x, y, w, h, color, label, subVal, alignLeft = false) => {
+                const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                r.setAttribute('x', x); r.setAttribute('y', y);
+                r.setAttribute('width', w); r.setAttribute('height', h);
+                r.setAttribute('rx', 5); r.setAttribute('fill', color);
+                svg.appendChild(r);
+
+                const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                t.setAttribute('x', alignLeft ? x - 8 : x + w + 8);
+                t.setAttribute('y', y + h / 2 - (subVal ? 2 : -4));
+                t.setAttribute('text-anchor', alignLeft ? 'end' : 'start');
+                t.setAttribute('fill', '#FAF6EE');
+                t.setAttribute('font-size', '11');
+                t.setAttribute('font-weight', '700');
+                t.textContent = label.length > 24 ? label.slice(0, 22) + '…' : label;
+                svg.appendChild(t);
+
+                if (subVal) {
+                    const s = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    s.setAttribute('x', alignLeft ? x - 8 : x + w + 8);
+                    s.setAttribute('y', y + h / 2 + 12);
+                    s.setAttribute('text-anchor', alignLeft ? 'end' : 'start');
+                    s.setAttribute('fill', '#C7B89E');
+                    s.setAttribute('font-size', '10');
+                    s.setAttribute('font-weight', '700');
+                    s.textContent = subVal;
+                    svg.appendChild(s);
+                }
+            };
+
+            leftNodes.forEach(n => drawBar(xLeft, n.y, nodeW, n.h, n.color, n.label, formatCZK(n.value), false));
+            drawBar(xHub, hubY, nodeW, hubH, '#F5B027', 'Celkový rozpočet', formatCZK(flowTotal), false);
+            rightNodes.forEach(n => drawBar(xCat, n.y, nodeW, n.h, n.color, n.label, formatCZK(n.value), showSubs));
+            if (showSubs) {
+                subNodes.forEach(sn => drawBar(xSub, sn.y, 9, sn.h, sn.color, `${sn.label}`, '', false));
+            }
+        }
+
+        // =========================================================================
+        // 10. VISUALIZATION C: INTERACTIVE CATEGORY BUBBLES + MINI PREVIEW
+        // =========================================================================
+        function renderCategoryBubbles(monthTxs) {
+            const svg = document.getElementById('bubbles-svg');
+            const backBtn = document.getElementById('bubble-back-btn');
+            const subLabel = document.getElementById('bubble-subtitle');
+            const miniList = document.getElementById('bubble-mini-txs');
+            const miniTitle = document.getElementById('bubble-preview-title');
+            svg.innerHTML = '';
+
+            const expenses = monthTxs.filter(t => t.type === 'EXPENSE');
+            if (!expenses.length) {
+                backBtn.classList.add('hidden');
+                svg.innerHTML = `<text x="280" y="165" text-anchor="middle" fill="#8A7E6A" font-size="13" font-weight="600">Zatím žádné výdaje v tomto měsíci.</text>`;
+                miniList.innerHTML = `<div class="text-xs text-amber-100/40">Žádné záznamy k zobrazení.</div>`;
+                return;
+            }
+
+            let items = [];
+            let totalVal = 0;
+            let previewTxs = [];
+
+            if (!appState.bubbleDrillCat) {
+                backBtn.classList.add('hidden');
+                subLabel.textContent = 'Klikni na bublinu kategorie pro rozpad na podkategorie';
+                miniTitle.textContent = 'Nejvyšší výdaje v tomto měsíci';
+                previewTxs = [...expenses].sort((a, b) => b.amount - a.amount).slice(0, 3);
+
+                const map = new Map();
+                expenses.forEach(t => {
+                    const meta = getCategoryMeta(t.category);
+                    const cur = map.get(meta.id) || { id: meta.id, name: meta.name, icon: meta.icon, color: meta.color, value: 0, clickable: true };
+                    cur.value += t.amount;
+                    map.set(meta.id, cur);
+                });
+                items = Array.from(map.values()).sort((a, b) => b.value - a.value);
+                totalVal = items.reduce((s, i) => s + i.value, 0);
+            } else {
+                const parentMeta = getCategoryMeta(appState.bubbleDrillCat);
+                const catExp = expenses.filter(t => t.category === appState.bubbleDrillCat);
+                if (!catExp.length) {
+                    appState.bubbleDrillCat = null;
+                    renderCategoryBubbles(monthTxs);
+                    return;
+                }
+                backBtn.classList.remove('hidden');
+                totalVal = catExp.reduce((s, t) => s + t.amount, 0);
+                subLabel.textContent = `${parentMeta.icon} ${parentMeta.name} — podkategorie (${formatCZK(totalVal)})`;
+                miniTitle.textContent = `Poslední platby v kategorii ${parentMeta.name}`;
+                previewTxs = [...catExp].sort((a, b) => b.amount - a.amount).slice(0, 4);
+
+                const subMap = new Map();
+                catExp.forEach(t => {
+                    const s = t.subcategory || parentMeta.name;
+                    subMap.set(s, (subMap.get(s) || 0) + t.amount);
+                });
+                items = Array.from(subMap.entries()).sort((a, b) => b[1] - a[1]).map(([sName, val]) => ({
+                    id: sName,
+                    name: sName,
+                    icon: parentMeta.icon,
+                    color: parentMeta.color,
+                    value: val,
+                    clickable: false
+                }));
+            }
+
+            // Render Mini Transaction Preview
+            miniList.innerHTML = previewTxs.map(t => {
+                const meta = getCategoryMeta(t.category);
+                const [, mm, dd] = t.date.split('-');
+                return `
+                    <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-obsidian/55">
+                        <div class="flex items-center gap-2 truncate">
+                            <span>${meta.icon}</span>
+                            <span class="font-semibold text-white truncate">${escapeHTML(t.note || t.subcategory)}</span>
+                            <span class="text-amber-100/45 text-[10px]">(${Number(dd)}.${Number(mm)}. • ${escapeHTML(t.subcategory)})</span>
+                        </div>
+                        <span class="font-extrabold text-honeyLight tabular-nums shrink-0 ml-2">−${formatCZK(t.amount)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Force-packed bubble layout
+            const W = 560, H = 330;
+            const cx = W / 2, cy = H / 2;
+            const maxArea = W * H * 0.42;
+
+            const nodes = items.map((item, idx) => {
+                const share = item.value / totalVal;
+                const r = Math.max(29, Math.min(104, Math.sqrt((share * maxArea) / Math.PI)));
+                const angle = idx * 2.39996;
+                const dist = idx === 0 ? 0 : 28 * Math.sqrt(idx);
+                return { ...item, share, r, x: cx + Math.cos(angle) * dist, y: cy + Math.sin(angle) * dist };
+            });
+
+            for (let iter = 0; iter < 140; iter++) {
+                nodes.forEach(n => {
+                    n.x += (cx - n.x) * 0.045;
+                    n.y += (cy - n.y) * 0.055;
+                });
+                for (let i = 0; i < nodes.length; i++) {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const a = nodes[i], b = nodes[j];
+                        const dx = b.x - a.x, dy = b.y - a.y;
+                        const d = Math.hypot(dx, dy) || 0.01;
+                        const minD = a.r + b.r + 6;
+                        if (d < minD) {
+                            const push = ((minD - d) / d) * 0.5;
+                            a.x -= dx * push; a.y -= dy * push;
+                            b.x += dx * push; b.y += dy * push;
+                        }
+                    }
+                }
+                nodes.forEach(n => {
+                    n.x = Math.max(n.r + 6, Math.min(W - n.r - 6, n.x));
+                    n.y = Math.max(n.r + 6, Math.min(H - n.r - 6, n.y));
+                });
+            }
+
+            nodes.forEach(n => {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'expense-bubble');
+
+                const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); c.setAttribute('r', n.r);
+                c.setAttribute('fill', n.color); c.setAttribute('fill-opacity', '0.24');
+                c.setAttribute('stroke', n.color); c.setAttribute('stroke-width', '2.4');
+                g.appendChild(c);
+
+                const pct = Math.round(n.share * 100);
+
+                if (n.r >= 33) {
+                    const ic = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    ic.setAttribute('x', n.x);
+                    ic.setAttribute('y', n.y - (n.r > 52 ? 14 : 7));
+                    ic.setAttribute('text-anchor', 'middle');
+                    ic.setAttribute('font-size', n.r > 56 ? '21' : '14');
+                    ic.textContent = n.icon;
+                    g.appendChild(ic);
+                }
+
+                const nm = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                nm.setAttribute('x', n.x);
+                nm.setAttribute('y', n.y + 5);
+                nm.setAttribute('text-anchor', 'middle');
+                nm.setAttribute('fill', '#FFFFFF');
+                nm.setAttribute('font-size', n.r > 56 ? '12.5' : '10');
+                nm.setAttribute('font-weight', '800');
+                nm.textContent = n.name.length > 13 && n.r < 54 ? n.name.slice(0, 11) + '…' : n.name;
+                g.appendChild(nm);
+
+                const vl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                vl.setAttribute('x', n.x);
+                vl.setAttribute('y', n.y + (n.r > 56 ? 21 : 17));
+                vl.setAttribute('text-anchor', 'middle');
+                vl.setAttribute('fill', '#FFD166');
+                vl.setAttribute('font-size', n.r > 56 ? '11' : '9.5');
+                vl.setAttribute('font-weight', '800');
+                vl.textContent = n.r > 45 ? `${formatCZK(n.value)}` : `${pct}%`;
+                g.appendChild(vl);
+
+                if (n.clickable) {
+                    g.addEventListener('click', () => {
+                        appState.bubbleDrillCat = n.id;
+                        renderCategoryBubbles(monthTxs);
+                    });
+                }
+                svg.appendChild(g);
+            });
+        }
+
+        // =========================================================================
+        // 11. VISUALIZATION D: EXPENSIVE WEEKENDS HEATMAP (Exact Dates + Custom Name)
+        // =========================================================================
+        function getMonthWeekends(y, m0) {
+            const daysInMonth = new Date(y, m0 + 1, 0).getDate();
+            const weekends = [];
+            let cur = null;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dow = new Date(y, m0, d).getDay(); // 5=Fri, 6=Sat, 0=Sun
+                if (dow === 5 || dow === 6 || dow === 0) {
+                    if (!cur || dow === 5) {
+                        if (cur) weekends.push(cur);
+                        cur = { fri: null, sat: null, sun: null };
+                    }
+                    if (dow === 5) cur.fri = d;
+                    if (dow === 6) cur.sat = d;
+                    if (dow === 0) {
+                        cur.sun = d;
+                        weekends.push(cur);
+                        cur = null;
+                    }
+                }
+            }
+            if (cur) weekends.push(cur);
+
+            weekends.forEach(wk => {
+                const validDays = [wk.fri, wk.sat, wk.sun].filter(Boolean);
+                const firstD = validDays[0];
+                const lastD = validDays[validDays.length - 1];
+                wk.key = formatYMD(y, m0, firstD);
+                wk.dateRangeText = firstD === lastD
+                    ? `${firstD}. ${m0 + 1}. ${y}`
+                    : `${firstD}. – ${lastD}. ${m0 + 1}. ${y}`;
+            });
+            return weekends;
+        }
+
+        let activeEditingWeekendKey = null;
+
+        function openWeekendLabelModal(wkKey, dateText) {
+            activeEditingWeekendKey = wkKey;
+            document.getElementById('wk-modal-dates').textContent = `Víkend ${dateText}`;
+            document.getElementById('wk-label-input').value = appState.weekendLabels[wkKey] || '';
+            const m = document.getElementById('weekend-label-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            setTimeout(() => document.getElementById('wk-label-input').focus(), 50);
+        }
+
+        function renderWeekendHeatmap(monthTxs) {
+            const grid = document.getElementById('weekend-heatmap-grid');
+            grid.innerHTML = '';
+
+            const y = appState.selectedYear;
+            const m0 = appState.selectedMonth;
+            const daysInMonth = new Date(y, m0 + 1, 0).getDate();
+            const todayStr = todayISO();
+
+            // Exclude fixed housing rent ("bydleni") so weekend vs weekday lifestyle spend is crystal-clear
+            const dailySpend = new Map();
+            for (let d = 1; d <= daysInMonth; d++) dailySpend.set(d, 0);
+
+            monthTxs.filter(t => t.type === 'EXPENSE' && t.category !== 'bydleni').forEach(t => {
+                const d = Number(t.date.split('-')[2]);
+                dailySpend.set(d, (dailySpend.get(d) || 0) + t.amount);
+            });
+
+            let wkdaySum = 0, wkdayCnt = 0, wkendSum = 0, wkendCnt = 0;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dStr = formatYMD(y, m0, d);
+                if (dStr > todayStr && monthTxs.length > 0) continue;
+                const dow = new Date(y, m0, d).getDay();
+                const v = dailySpend.get(d) || 0;
+                if (dow === 5 || dow === 6 || dow === 0) { wkendSum += v; wkendCnt++; }
+                else { wkdaySum += v; wkdayCnt++; }
+            }
+
+            const avgWkday = wkdayCnt ? wkdaySum / wkdayCnt : 0;
+            const avgWkend = wkendCnt ? wkendSum / wkendCnt : 0;
+
+            document.getElementById('avg-weekday-val').textContent = `${formatCZK(avgWkday)}/den`;
+            document.getElementById('avg-weekend-val').textContent = `${formatCZK(avgWkend)}/den`;
+
+            const kpiEl = document.getElementById('kpi-weekend-ratio');
+            if (avgWkday > 0 && avgWkend > 0) {
+                kpiEl.textContent = `${(avgWkend / avgWkday).toFixed(1)}× vyšší`;
+            } else {
+                kpiEl.textContent = formatCZK(wkendSum);
+            }
+
+            const weekends = getMonthWeekends(y, m0);
+            let maxWeekendTotal = 2500;
+            let maxSingleDay = 1200;
+            let priciestKey = null;
+            let priciestVal = 0;
+
+            weekends.forEach(wk => {
+                wk.fVal = wk.fri ? (dailySpend.get(wk.fri) || 0) : 0;
+                wk.sVal = wk.sat ? (dailySpend.get(wk.sat) || 0) : 0;
+                wk.nVal = wk.sun ? (dailySpend.get(wk.sun) || 0) : 0;
+                wk.total = wk.fVal + wk.sVal + wk.nVal;
+                maxWeekendTotal = Math.max(maxWeekendTotal, wk.total);
+                maxSingleDay = Math.max(maxSingleDay, wk.fVal, wk.sVal, wk.nVal);
+                if (wk.total > priciestVal) {
+                    priciestVal = wk.total;
+                    priciestKey = wk.key;
+                }
+            });
+
+            weekends.forEach(wk => {
+                const customName = appState.weekendLabels[wk.key] || '';
+                const isKing = wk.key === priciestKey && priciestVal > 0;
+                const intensity = wk.total / maxWeekendTotal;
+
+                let cardStyle = 'bg-obsidian/55 border-borderHoney';
+                if (wk.total > 0) {
+                    if (isKing || intensity > 0.78) cardStyle = 'bg-gradient-to-r from-rose-950/60 via-[#261612] to-obsidian border-rose-500/50 shadow-lg shadow-rose-500/10';
+                    else if (intensity > 0.4) cardStyle = 'bg-gradient-to-r from-[#281E0E] to-obsidian border-honey/45';
+                    else cardStyle = 'bg-obsidian/75 border-emerald-500/30';
+                }
+
+                const miniDayBar = (label, dayNum, val) => {
+                    if (!dayNum) return `<div class="rounded-xl bg-black/25 border border-borderHoney/40 p-1.5 text-center opacity-40"><div class="text-[10px]">${label}</div><div class="text-[10px]">—</div></div>`;
+                    const barPct = Math.min(100, Math.round((val / maxSingleDay) * 100));
+                    const barColor = val === 0 ? 'bg-emerald-500/40' : (barPct > 70 ? 'bg-rose-500' : 'bg-honey');
+                    return `
+                        <div class="rounded-xl bg-black/35 border border-borderHoney/80 px-2 py-1.5">
+                            <div class="flex items-center justify-between text-[10px] text-amber-100/65 mb-1">
+                                <span>${label} ${dayNum}.</span>
+                                <strong class="text-white tabular-nums">${val > 0 ? formatCZK(val) : '0 Kč'}</strong>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full bg-white/5 overflow-hidden">
+                                <div class="h-full rounded-full ${barColor}" style="width:${val > 0 ? Math.max(10, barPct) : 100}%"></div>
+                            </div>
+                        </div>
+                    `;
+                };
+
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-2xl border transition ${cardStyle}`;
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-extrabold text-white tabular-nums">📅 ${wk.dateRangeText}</span>
+                            <button type="button" data-wk-edit="${wk.key}" data-wk-dates="${wk.dateRangeText}"
+                                class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition cursor-pointer ${
+                                    customName
+                                        ? 'bg-honey text-obsidian hover:bg-honeyLight'
+                                        : 'bg-white/5 hover:bg-honey/20 text-amber-200/75 border border-dashed border-honey/40'
+                                }">
+                                ${customName ? `🏷️ ${escapeHTML(customName)}` : '＋ Pojmenovat (např. Hory)'}
+                            </button>
+                            ${isKing ? '<span class="px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-rose-500 text-white">Nejdražší</span>' : ''}
+                        </div>
+                        <span class="text-xs sm:text-sm font-black ${wk.total > 0 ? 'text-honeyLight' : 'text-amber-100/40'} tabular-nums">
+                            ${formatCZK(wk.total)}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        ${miniDayBar('Pá', wk.fri, wk.fVal)}
+                        ${miniDayBar('So', wk.sat, wk.sVal)}
+                        ${miniDayBar('Ne', wk.sun, wk.nVal)}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            grid.querySelectorAll('[data-wk-edit]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    openWeekendLabelModal(btn.getAttribute('data-wk-edit'), btn.getAttribute('data-wk-dates'));
+                });
+            });
+        }
+
+        // =========================================================================
+        // 12. VISUALIZATION E: HONEY JARS / BUDGET TANKS WITH TIME PACE LINE
+        // =========================================================================
+        function renderBudgetTanks(monthTxs) {
+            const container = document.getElementById('budget-tanks-grid');
+            container.innerHTML = '';
+
+            const expenses = monthTxs.filter(t => t.type === 'EXPENSE');
+            const totalSpent = expenses.reduce((s, t) => s + t.amount, 0);
+
+            const now = new Date();
+            const daysInViewed = new Date(appState.selectedYear, appState.selectedMonth + 1, 0).getDate();
+            let elapsedPct = 100;
+            if (appState.selectedYear === now.getFullYear() && appState.selectedMonth === now.getMonth()) {
+                elapsedPct = Math.round((now.getDate() / daysInViewed) * 100);
+            } else if (
+                appState.selectedYear > now.getFullYear() ||
+                (appState.selectedYear === now.getFullYear() && appState.selectedMonth > now.getMonth())
+            ) {
+                elapsedPct = 0;
+            }
+
+            const jars = [];
+            if ((appState.budgets.total || 0) > 0) {
+                jars.push({
+                    key: 'total',
+                    title: 'Celkový rozpočet',
+                    icon: '🍯',
+                    color: '#F5B027',
+                    spent: totalSpent,
+                    limit: appState.budgets.total
+                });
+            }
+
+            appState.categories.filter(c => c.type !== 'INCOME').forEach(c => {
+                const lim = Number(appState.budgets[c.id]) || 0;
+                if (lim > 0) {
+                    const sp = expenses.filter(t => t.category === c.id).reduce((s, t) => s + t.amount, 0);
+                    jars.push({
+                        key: c.id,
+                        title: c.name,
+                        icon: c.icon,
+                        color: c.color,
+                        spent: sp,
+                        limit: lim
+                    });
+                }
+            });
+
+            jars.forEach(jar => {
+                const rawPct = Math.round((jar.spent / jar.limit) * 100);
+                const fillPct = Math.min(100, Math.max(0, rawPct));
+                const rem = jar.limit - jar.spent;
+                const fast = rawPct > elapsedPct + 8;
+                const over = rawPct > 100;
+
+                let statusText = 'V souladu s kalendářem';
+                let statusCls = 'text-emerald-400';
+                let fillBg = 'linear-gradient(180deg, #FFD166 0%, #F5B027 55%, #C87606 100%)';
+
+                if (over) {
+                    statusText = 'Překročen limit sklenice!';
+                    statusCls = 'text-rose-400';
+                    fillBg = 'linear-gradient(180deg, #FB7185 0%, #E11D48 100%)';
+                } else if (fast) {
+                    statusText = 'Ujídáš rychleji než běží měsíc';
+                    statusCls = 'text-honeyLight';
+                    fillBg = 'linear-gradient(180deg, #FBBF24 0%, #EA580C 100%)';
+                }
+
+                const el = document.createElement('div');
+                el.className = 'bg-obsidian/75 border border-borderHoney rounded-2xl p-4 flex flex-col justify-between';
+                el.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="text-lg">${jar.icon}</span>
+                            <span class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(jar.title)}</span>
+                        </div>
+                        <span class="text-xs font-black tabular-nums ${over ? 'text-rose-400' : 'text-honeyLight'}">${rawPct} %</span>
+                    </div>
+
+                    <!-- Honey Jar Rim + Glass Body -->
+                    <div class="mx-auto w-2/3 h-2.5 rounded-t-lg bg-[#2E2516] border-x border-t border-honey/40"></div>
+                    <div class="relative w-full h-36 rounded-2xl bg-[#0D0B08] border-2 border-honey/30 overflow-hidden shadow-inner">
+                        <div class="liquid-fill absolute inset-x-0 bottom-0 opacity-85"
+                             style="height: ${fillPct}%; background: ${fillBg};">
+                            <div class="liquid-wave w-[135%] h-2.5 bg-white/30 rounded-full -mt-1"></div>
+                        </div>
+
+                        <!-- Dashed Time Pace Line -->
+                        <div class="absolute inset-x-0 z-10 border-t-2 border-dashed border-sky-300/90 pointer-events-none flex items-center justify-end pr-2"
+                             style="bottom: ${elapsedPct}%;">
+                            <span class="-mt-5 px-1.5 py-0.5 rounded bg-obsidian/90 border border-sky-400/40 text-[9px] font-extrabold text-sky-300">
+                                Dnes (${elapsedPct} %)
+                            </span>
+                        </div>
+
+                        <!-- Glass Highlight & Amount -->
+                        <div class="absolute left-2.5 top-3 bottom-3 w-1.5 rounded-full bg-white/10 pointer-events-none"></div>
+                        <div class="absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+                            <span class="text-base sm:text-lg font-black text-white tabular-nums">${formatCZK(jar.spent)}</span>
+                            <span class="text-[11px] font-bold text-amber-100/80">z ${formatCZK(jar.limit)}</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex items-center justify-between text-[11px]">
+                        <span class="font-bold ${statusCls}">${statusText}</span>
+                        <span class="text-amber-100/60 tabular-nums">
+                            ${rem >= 0 ? `Zbývá ${formatCZK(rem)}` : `Nad: ${formatCZK(Math.abs(rem))}`}
+                        </span>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        // =========================================================================
+        // 13. TRANSACTIONS, CATEGORIES MANAGER & RECURRING RENDERERS
+        // =========================================================================
+        function renderTransactionsList(monthTxs) {
+            const container = document.getElementById('tx-list-container');
+            const q = normalizeText(document.getElementById('tx-search-input').value);
+            const catF = document.getElementById('tx-filter-cat').value;
+
+            const filtered = monthTxs.filter(t => {
+                if (catF !== 'ALL' && t.category !== catF) return false;
+                if (q) {
+                    const meta = getCategoryMeta(t.category);
+                    const hay = normalizeText(`${t.note || ''} ${meta.name} ${t.subcategory || ''}`);
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (!filtered.length) {
+                container.innerHTML = `<div class="py-12 text-center text-sm text-amber-100/45">Žádné záznamy v tomto měsíci.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(t => {
+                const meta = getCategoryMeta(t.category);
+                const isInc = t.type === 'INCOME';
+                const [yy, mm, dd] = t.date.split('-');
+                return `
+                    <div class="py-3.5 flex items-center justify-between gap-3 hover:bg-obsidian/45 px-2.5 rounded-xl transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0"
+                                 style="background:${meta.color}22; border:1px solid ${meta.color}55;">
+                                ${meta.icon}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold text-white truncate">
+                                    ${escapeHTML(t.note || t.subcategory || meta.name)}
+                                </div>
+                                <div class="text-[11px] text-amber-100/55 flex flex-wrap items-center gap-1.5">
+                                    <span>${Number(dd)}. ${Number(mm)}. ${yy}</span>
+                                    <span>•</span>
+                                    <span>${escapeHTML(meta.name)} → <strong class="text-amber-100/80">${escapeHTML(t.subcategory || meta.name)}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-sm sm:text-base font-black tabular-nums ${isInc ? 'text-emerald-400' : 'text-white'}">
+                                ${isInc ? '+' : '−'}${formatCZK(t.amount)}
+                            </span>
+                            <button data-del-tx="${t.id}" class="w-8 h-8 rounded-xl bg-obsidian hover:bg-rose-500/20 text-amber-100/50 hover:text-rose-400 flex items-center justify-center text-xs cursor-pointer" title="Smazat">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-del-tx]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-del-tx');
+                    appState.transactions = appState.transactions.filter(x => x.id !== id);
+                    await persistAll();
+                    renderEverything();
+                    showToast('Záznam smazán', '🗑️');
+                });
+            });
+        }
+
+        function renderCategoriesManager() {
+            const wrap = document.getElementById('categories-manager-list');
+            wrap.innerHTML = appState.categories.map(cat => {
+                const typeBadge = cat.type === 'INCOME' ? 'Příjem' : (cat.type === 'BOTH' ? 'Obojí' : 'Výdaj');
+                const subsHTML = cat.subs.map((sub, sIdx) => `
+                    <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-obsidian border border-borderHoney text-xs">
+                        <span data-rename-cat="${cat.id}" data-rename-idx="${sIdx}" class="font-semibold text-amber-100 hover:text-honeyLight cursor-pointer" title="Klikni pro přejmenování">${escapeHTML(sub)}</span>
+                        ${cat.subs.length > 1 ? `<button data-del-sub-cat="${cat.id}" data-del-sub-idx="${sIdx}" class="text-amber-100/40 hover:text-rose-400 ml-1 font-bold cursor-pointer" title="Smazat podkategorii">×</button>` : ''}
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="p-4 rounded-2xl bg-obsidian/65 border border-borderHoney space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-9 h-9 rounded-xl flex items-center justify-center text-lg" style="background:${cat.color}25; border:1px solid ${cat.color}66;">${cat.icon}</span>
+                                <div>
+                                    <div class="text-sm font-extrabold text-white">${escapeHTML(cat.name)}</div>
+                                    <div class="text-[10px] uppercase tracking-wider text-amber-100/50">${typeBadge} • ${cat.subs.length} podkategorií</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" data-new-sub-input="${cat.id}" placeholder="Nová podkategorie..."
+                                    class="w-40 sm:w-48 px-2.5 py-1.5 rounded-xl bg-panel border border-borderHoney text-xs text-white focus:outline-none focus:border-honey">
+                                <button data-add-sub-btn="${cat.id}" class="px-3 py-1.5 rounded-xl bg-honey/20 hover:bg-honey text-honeyLight hover:text-obsidian text-xs font-extrabold transition cursor-pointer">
+                                    ＋ Přidat
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${subsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Add Subcategory
+            wrap.querySelectorAll('[data-add-sub-btn]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const catId = btn.getAttribute('data-add-sub-btn');
+                    const inp = wrap.querySelector(`[data-new-sub-input="${catId}"]`);
+                    const val = (inp.value || '').trim();
+                    if (!val) return;
+                    const cat = getCategoryMeta(catId);
+                    if (!cat.subs.includes(val)) {
+                        cat.subs.push(val);
+                        await persistAll();
+                        syncDynamicCategoryDropdowns();
+                        renderCategoriesManager();
+                        showToast(`Podkategorie „${val}“ přidána`);
+                    }
+                });
+            });
+
+            // Delete Subcategory
+            wrap.querySelectorAll('[data-del-sub-cat]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const catId = btn.getAttribute('data-del-sub-cat');
+                    const idx = Number(btn.getAttribute('data-del-sub-idx'));
+                    const cat = getCategoryMeta(catId);
+                    if (cat.subs.length <= 1) return;
+                    const removed = cat.subs.splice(idx, 1)[0];
+                    await persistAll();
+                    syncDynamicCategoryDropdowns();
+                    renderCategoriesManager();
+                    showToast(`Odebráno: ${removed}`, '🗑️');
+                });
+            });
+
+            // Inline Rename Subcategory on Click
+            wrap.querySelectorAll('[data-rename-cat]').forEach(span => {
+                span.addEventListener('click', () => {
+                    const catId = span.getAttribute('data-rename-cat');
+                    const idx = Number(span.getAttribute('data-rename-idx'));
+                    const cat = getCategoryMeta(catId);
+                    const oldName = cat.subs[idx];
+
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.value = oldName;
+                    inp.className = 'w-32 px-1.5 py-0.5 rounded bg-panel border border-honey text-xs text-white focus:outline-none';
+                    span.replaceWith(inp);
+                    inp.focus();
+                    inp.select();
+
+                    const commit = async () => {
+                        const nextName = inp.value.trim();
+                        if (nextName && nextName !== oldName) {
+                            cat.subs[idx] = nextName;
+                            appState.transactions.forEach(t => {
+                                if (t.category === catId && t.subcategory === oldName) t.subcategory = nextName;
+                            });
+                            await persistAll();
+                            showToast(`Přejmenováno na „${nextName}“`);
+                        }
+                        renderCategoriesManager();
+                        renderEverything();
+                    };
+                    inp.addEventListener('blur', commit, { once: true });
+                    inp.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') inp.blur();
+                        if (e.key === 'Escape') { inp.value = oldName; inp.blur(); }
+                    });
+                });
+            });
+        }
+
+        function renderRecurringTab() {
+            const listEl = document.getElementById('recurring-list');
+            const upcomingEl = document.getElementById('upcoming-list');
+
+            if (!appState.recurring.length) {
+                listEl.innerHTML = `<div class="p-6 rounded-2xl bg-obsidian/55 border border-borderHoney text-center text-xs text-amber-100/45">Zatím nemáš uložené žádné opakované platby.</div>`;
+            } else {
+                listEl.innerHTML = appState.recurring.map(r => {
+                    const meta = getCategoryMeta(r.category);
+                    const isInc = r.type === 'INCOME';
+                    const day = Number(r.startDate.split('-')[2]);
+                    const freqTxt = r.freq === 'MONTHLY' ? `Měsíčně (${day}. den)` : 'Každý týden';
+                    return `
+                        <div class="p-3.5 rounded-2xl bg-obsidian/70 border border-borderHoney flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0" style="background:${meta.color}22; border:1px solid ${meta.color}55;">
+                                    ${meta.icon}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-sm font-extrabold text-white truncate">${escapeHTML(r.title)}</div>
+                                    <div class="text-[11px] text-amber-100/55">${freqTxt} • ${escapeHTML(meta.name)} (${escapeHTML(r.subcategory)})</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 shrink-0">
+                                <span class="text-sm font-black tabular-nums ${isInc ? 'text-emerald-400' : 'text-rose-400'}">
+                                    ${isInc ? '+' : '−'}${formatCZK(r.amount)}
+                                </span>
+                                <button data-del-rec="${r.id}" class="w-8 h-8 rounded-xl bg-panel hover:bg-rose-500/20 text-amber-100/50 hover:text-rose-400 flex items-center justify-center text-xs cursor-pointer">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                listEl.querySelectorAll('[data-del-rec]').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const id = btn.getAttribute('data-del-rec');
+                        appState.recurring = appState.recurring.filter(x => x.id !== id);
+                        await persistAll();
+                        renderEverything();
+                        showToast('Opakovaná platba zrušena', '🗑️');
+                    });
+                });
+            }
+
+            const upcoming = getUpcomingInSelectedMonth();
+            if (!upcoming.length) {
+                upcomingEl.innerHTML = `<div class="p-4 rounded-2xl bg-obsidian/55 border border-borderHoney text-center text-xs text-amber-100/45">Do konce tohoto měsíce už nečekají žádné naplánované platby.</div>`;
+            } else {
+                upcomingEl.innerHTML = upcoming.map(({ date, rule }) => {
+                    const meta = getCategoryMeta(rule.category);
+                    const [, mm, dd] = date.split('-');
+                    return `
+                        <div class="px-3.5 py-2.5 rounded-xl bg-obsidian/65 border border-borderHoney flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-2 py-0.5 rounded-md bg-honey/20 text-honeyLight font-extrabold tabular-nums">${Number(dd)}. ${Number(mm)}.</span>
+                                <span class="font-bold text-white">${meta.icon} ${escapeHTML(rule.title)}</span>
+                            </div>
+                            <span class="font-black text-amber-100 tabular-nums">${formatCZK(rule.amount)}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // =========================================================================
+        // 14. MASTER DASHBOARD ORCHESTRATOR
+        // =========================================================================
+        function syncDynamicCategoryDropdowns() {
+            // Curve chart category filter
+            const curveSel = document.getElementById('curve-cat-filter');
+            const prevCurve = curveSel.value || 'ALL';
+            curveSel.innerHTML = `<option value="ALL">Všechny výdaje</option>` +
+                getCategoriesForType('EXPENSE').map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+            if ([...curveSel.options].some(o => o.value === prevCurve)) curveSel.value = prevCurve;
+
+            // Transactions filter
+            const txFilter = document.getElementById('tx-filter-cat');
+            const prevTx = txFilter.value || 'ALL';
+            txFilter.innerHTML = `<option value="ALL">Všechny kategorie</option>` +
+                appState.categories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+            if ([...txFilter.options].some(o => o.value === prevTx)) txFilter.value = prevTx;
+        }
+
+        function renderEverything() {
+            document.getElementById('current-month-label').textContent = `${CZECH_MONTHS[appState.selectedMonth]} ${appState.selectedYear}`;
+
+            document.getElementById('demo-badge').classList.toggle('hidden', !appState.isDemo);
+            document.getElementById('demo-banner').classList.toggle('hidden', !appState.isDemo);
+
+            const monthTxs = getMonthTxFor(appState.selectedYear, appState.selectedMonth)
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            const incomes = monthTxs.filter(t => t.type === 'INCOME');
+            const expenses = monthTxs.filter(t => t.type === 'EXPENSE');
+
+            const incSum = incomes.reduce((s, t) => s + t.amount, 0);
+            const expSum = expenses.reduce((s, t) => s + t.amount, 0);
+            const net = incSum - expSum;
+            const savePct = incSum > 0 ? Math.round((net / incSum) * 100) : 0;
+
+            document.getElementById('kpi-income').textContent = formatCZK(incSum);
+            document.getElementById('kpi-income-sub').textContent = `${incomes.length} příjmů`;
+            document.getElementById('kpi-expense').textContent = formatCZK(expSum);
+            document.getElementById('kpi-expense-sub').textContent = `${expenses.length} výdajů`;
+
+            const balEl = document.getElementById('kpi-balance');
+            balEl.textContent = (net >= 0 ? '+' : '') + formatCZK(net);
+            balEl.className = `text-xl sm:text-2xl font-black mt-1 tabular-nums ${net >= 0 ? 'text-honeyLight' : 'text-rose-400'}`;
+            document.getElementById('kpi-savings-rate').textContent = `Ušetřeno: ${savePct} %`;
+
+            const isEmpty = appState.transactions.length === 0;
+            document.getElementById('empty-state-card').classList.toggle('hidden', !isEmpty);
+            document.getElementById('visuals-wrapper').classList.toggle('opacity-65', isEmpty);
+
+            renderCumulativeComparisonChart();
+            renderSankeyDiagram(monthTxs);
+            renderCategoryBubbles(monthTxs);
+            renderWeekendHeatmap(monthTxs);
+            renderBudgetTanks(monthTxs);
+            renderTransactionsList(monthTxs);
+            renderRecurringTab();
+        }
+
+        // =========================================================================
+        // 15. FAST TRANSACTION MODAL WITH INSTANT SUBCATEGORY SEARCH
+        // =========================================================================
+        let modalTxType = 'EXPENSE';
+        let modalSelectedCat = 'jidlo_a_piti';
+        let modalSelectedSub = 'Obědy';
+
+        function renderTxModalCategories() {
+            const list = getCategoriesForType(modalTxType);
+            if (!list.some(c => c.id === modalSelectedCat)) {
+                modalSelectedCat = list[0].id;
+                modalSelectedSub = list[0].subs[0];
+            }
+
+            const catGrid = document.getElementById('tx-cat-grid');
+            catGrid.innerHTML = list.map(c => {
+                const active = c.id === modalSelectedCat;
+                return `
+                    <button type="button" data-pick-cat="${c.id}"
+                        class="p-2.5 rounded-2xl border text-center transition cursor-pointer flex flex-col items-center gap-1 ${
+                            active
+                                ? 'bg-honey/20 border-honey text-white shadow-md'
+                                : 'bg-obsidian border-borderHoney text-amber-100/75 hover:border-honey/40'
+                        }">
+                        <span class="text-xl">${c.icon}</span>
+                        <span class="text-[11px] font-bold truncate w-full">${escapeHTML(c.name)}</span>
+                    </button>
+                `;
+            }).join('');
+
+            catGrid.querySelectorAll('[data-pick-cat]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    modalSelectedCat = btn.getAttribute('data-pick-cat');
+                    const catObj = list.find(c => c.id === modalSelectedCat);
+                    modalSelectedSub = catObj.subs[0];
+                    renderTxModalCategories();
+                });
+            });
+
+            const activeCat = list.find(c => c.id === modalSelectedCat) || list[0];
+            if (!activeCat.subs.includes(modalSelectedSub)) {
+                modalSelectedSub = activeCat.subs[0];
+            }
+
+            const subChips = document.getElementById('tx-subcat-chips');
+            subChips.innerHTML = activeCat.subs.map(sub => {
+                const active = sub === modalSelectedSub;
+                return `
+                    <button type="button" data-pick-sub="${escapeHTML(sub)}"
+                        class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                            active
+                                ? 'bg-honey text-obsidian border-honey'
+                                : 'bg-obsidian text-amber-100/80 border-borderHoney hover:border-honey/50'
+                        }">
+                        ${escapeHTML(sub)}
+                    </button>
+                `;
+            }).join('');
+
+            subChips.querySelectorAll('[data-pick-sub]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    modalSelectedSub = btn.textContent.trim();
+                    renderTxModalCategories();
+                });
+            });
+        }
+
+        function handleModalCategorySearch(qRaw) {
+            const box = document.getElementById('tx-search-results');
+            const q = normalizeText(qRaw);
+            if (!q) {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+                return;
+            }
+            const list = getCategoriesForType(modalTxType);
+            const matches = [];
+            list.forEach(cat => {
+                cat.subs.forEach(sub => {
+                    if (normalizeText(sub).includes(q) || normalizeText(cat.name).includes(q)) {
+                        matches.push({ cat, sub });
+                    }
+                });
+            });
+
+            if (!matches.length) {
+                box.innerHTML = `<span class="text-xs text-amber-100/50">Nic nenalezeno</span>`;
+            } else {
+                box.innerHTML = matches.slice(0, 10).map(m => `
+                    <button type="button" data-jump-cat="${m.cat.id}" data-jump-sub="${escapeHTML(m.sub)}"
+                        class="px-2.5 py-1 rounded-lg bg-honey/20 hover:bg-honey text-honeyLight hover:text-obsidian text-xs font-bold transition cursor-pointer">
+                        ${m.cat.icon} ${escapeHTML(m.sub)}
+                    </button>
+                `).join('');
+                box.querySelectorAll('[data-jump-cat]').forEach(b => {
+                    b.addEventListener('click', () => {
+                        modalSelectedCat = b.getAttribute('data-jump-cat');
+                        modalSelectedSub = b.getAttribute('data-jump-sub');
+                        document.getElementById('tx-cat-search').value = '';
+                        box.classList.add('hidden');
+                        box.classList.remove('flex');
+                        renderTxModalCategories();
+                    });
+                });
+            }
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+        }
+
+        function setModalTxType(type) {
+            modalTxType = type;
+            document.getElementById('tx-type-expense').className = type === 'EXPENSE'
+                ? 'py-2.5 rounded-xl text-sm font-black bg-rose-500 text-white transition cursor-pointer'
+                : 'py-2.5 rounded-xl text-sm font-black text-amber-100/60 hover:text-white transition cursor-pointer';
+            document.getElementById('tx-type-income').className = type === 'INCOME'
+                ? 'py-2.5 rounded-xl text-sm font-black bg-emerald-500 text-obsidian transition cursor-pointer'
+                : 'py-2.5 rounded-xl text-sm font-black text-amber-100/60 hover:text-white transition cursor-pointer';
+            handleModalCategorySearch(document.getElementById('tx-cat-search').value);
+            renderTxModalCategories();
+        }
+
+        function openTxModal() {
+            document.getElementById('tx-date').value = todayISO();
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-note').value = '';
+            document.getElementById('tx-cat-search').value = '';
+            document.getElementById('tx-search-results').classList.add('hidden');
+            setModalTxType('EXPENSE');
+            const m = document.getElementById('tx-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            setTimeout(() => document.getElementById('tx-amount').focus(), 60);
+        }
+
+        function closeTxModal() {
+            const m = document.getElementById('tx-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function switchTab(tabId) {
+            ['dashboard', 'transactions', 'categories', 'recurring', 'data'].forEach(t => {
+                document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabId);
+            });
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                const active = btn.getAttribute('data-tab') === tabId;
+                if (btn.closest('header')) {
+                    btn.className = `nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                        active ? 'bg-honey text-obsidian' : 'text-amber-100/70 hover:text-white'
+                    }`;
+                } else {
+                    btn.className = `nav-tab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-extrabold cursor-pointer ${
+                        active ? 'text-honey' : 'text-amber-100/50'
+                    }`;
+                }
+            });
+            if (tabId === 'categories') renderCategoriesManager();
+        }
+
+        // =========================================================================
+        // 16. WALLET CSV PARSER & GITHUB PAGES PWA ASSET DOWNLOADERS
+        // =========================================================================
+        function parseCSVText(text) {
+            const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim().length > 0);
+            if (lines.length < 2) return { headers: [], rows: [] };
+            const semi = (lines[0].match(/;/g) || []).length;
+            const comma = (lines[0].match(/,/g) || []).length;
+            const delim = semi >= comma && semi > 0 ? ';' : ',';
+
+            const splitRow = (line) => {
+                const out = [];
+                let cur = '', inQ = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                        else inQ = !inQ;
+                    } else if (ch === delim && !inQ) {
+                        out.push(cur.trim()); cur = '';
+                    } else cur += ch;
+                }
+                out.push(cur.trim());
+                return out;
+            };
+            return { headers: splitRow(lines[0]), rows: lines.slice(1).map(splitRow) };
+        }
+
+        function normalizeDateToISO(raw) {
+            if (!raw) return todayISO();
+            const clean = raw.trim().split(' ')[0];
+            if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(clean)) {
+                const [y, m, d] = clean.split('-').map(Number);
+                return formatYMD(y, m - 1, d);
+            }
+            const cz = clean.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+            if (cz) return formatYMD(Number(cz[3]), Number(cz[2]) - 1, Number(cz[1]));
+            const dt = new Date(raw);
+            if (!isNaN(dt.getTime())) return formatYMD(dt.getFullYear(), dt.getMonth(), dt.getDate());
+            return todayISO();
+        }
+
+        let pendingCSV = null;
+
+        function handleCSVSelected(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const parsed = parseCSVText(e.target.result);
+                if (!parsed.headers.length || !parsed.rows.length) {
+                    showToast('CSV soubor je prázdný nebo nečitelný', '⚠️');
+                    return;
+                }
+                pendingCSV = parsed;
+                document.getElementById('csv-row-count').textContent = `Nalezeno ${parsed.rows.length} řádků v CSV`;
+
+                const fillSelect = (id, keys, optional = false) => {
+                    const sel = document.getElementById(id);
+                    sel.innerHTML = (optional ? '<option value="-1">— Nepoužít —</option>' : '') +
+                        parsed.headers.map((h, i) => `<option value="${i}">${escapeHTML(h || 'Sloupec ' + (i + 1))}</option>`).join('');
+                    const idx = parsed.headers.findIndex(h => keys.some(k => normalizeText(h).includes(k)));
+                    if (idx !== -1) sel.value = String(idx);
+                };
+
+                fillSelect('csv-col-date',     ['date', 'datum', 'time', 'cas']);
+                fillSelect('csv-col-amount',   ['amount', 'castka', 'value', 'hodnota']);
+                fillSelect('csv-col-category', ['category', 'kategorie', 'cat'], true);
+                fillSelect('csv-col-note',     ['note', 'pozn', 'payee', 'prijemce', 'popis', 'merchant'], true);
+
+                document.getElementById('csv-unknown-info').textContent =
+                    'Všechny neznámé podkategorie se automaticky vytvoří bez ztráty jediného řádku.';
+                document.getElementById('csv-mapper-box').classList.remove('hidden');
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        // =========================================================================
+        // 17. BOOTSTRAP & EVENT WIRING
+        // =========================================================================
+        async function bootApp() {
+            initHoneyJarBrandAndPWA();
+            await db.init();
+
+            const savedCats = await db.get('categories', null);
+            if (Array.isArray(savedCats) && savedCats.length > 0) appState.categories = savedCats;
+            appState.transactions  = await db.get('transactions', []);
+            appState.recurring     = await db.get('recurring', []);
+            appState.budgets       = await db.get('budgets', { ...DEFAULT_BUDGETS });
+            appState.weekendLabels = await db.get('weekendLabels', {});
+            appState.isDemo        = await db.get('isDemo', false);
+
+            syncDynamicCategoryDropdowns();
+
+            // Recurring Form Wiring
+            let recType = 'EXPENSE';
+            const syncRecFormCats = () => {
+                const list = getCategoriesForType(recType);
+                const cSel = document.getElementById('rec-category');
+                const sSel = document.getElementById('rec-subcategory');
+                cSel.innerHTML = list.map(c => `<option value="${c.id}">${c.icon} ${escapeHTML(c.name)}</option>`).join('');
+                const syncSubs = () => {
+                    const cat = list.find(c => c.id === cSel.value) || list[0];
+                    sSel.innerHTML = cat.subs.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+                };
+                cSel.onchange = syncSubs;
+                syncSubs();
+            };
+            document.getElementById('rec-start').value = todayISO();
+            syncRecFormCats();
+
+            document.getElementById('rec-type-exp').onclick = () => {
+                recType = 'EXPENSE';
+                document.getElementById('rec-type-exp').className = 'py-2 rounded-lg text-xs font-extrabold bg-rose-500 text-white cursor-pointer';
+                document.getElementById('rec-type-inc').className = 'py-2 rounded-lg text-xs font-extrabold text-amber-100/60 cursor-pointer';
+                syncRecFormCats();
+            };
+            document.getElementById('rec-type-inc').onclick = () => {
+                recType = 'INCOME';
+                document.getElementById('rec-type-inc').className = 'py-2 rounded-lg text-xs font-extrabold bg-emerald-500 text-obsidian cursor-pointer';
+                document.getElementById('rec-type-exp').className = 'py-2 rounded-lg text-xs font-extrabold text-amber-100/60 cursor-pointer';
+                syncRecFormCats();
+            };
+
+            document.getElementById('recurring-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const title = document.getElementById('rec-title').value.trim();
+                const amount = Number(document.getElementById('rec-amount').value);
+                if (!title || amount <= 0) return;
+
+                appState.recurring.push({
+                    id: 'rec_' + Date.now(),
+                    title,
+                    type: recType,
+                    amount,
+                    category: document.getElementById('rec-category').value,
+                    subcategory: document.getElementById('rec-subcategory').value,
+                    freq: document.getElementById('rec-freq').value,
+                    startDate: document.getElementById('rec-start').value || todayISO()
+                });
+                document.getElementById('rec-title').value = '';
+                document.getElementById('rec-amount').value = '';
+                materializeRecurringTransactions();
+                await persistAll();
+                renderEverything();
+                showToast('Opakovaná platba uložena', '🔁');
+            });
+
+            // Add Main Category Form
+            document.getElementById('add-cat-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('new-cat-name').value.trim();
+                if (!name) return;
+                const id = 'custom_' + Date.now();
+                const type = document.getElementById('new-cat-type').value;
+                const icon = document.getElementById('new-cat-icon').value.trim() || '✨';
+                const color = document.getElementById('new-cat-color').value || '#F5B027';
+
+                appState.categories.push({ id, name, icon, color, type, subs: [name] });
+                document.getElementById('new-cat-name').value = '';
+                await persistAll();
+                syncDynamicCategoryDropdowns();
+                syncRecFormCats();
+                renderCategoriesManager();
+                renderEverything();
+                showToast(`Kategorie „${name}“ vytvořena`);
+            });
+
+            // Materialize due recurring entries
+            materializeRecurringTransactions();
+
+            // Navigation Tabs
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+            });
+
+            // Month Switcher
+            document.getElementById('prev-month-btn').onclick = () => {
+                appState.selectedMonth--;
+                if (appState.selectedMonth < 0) { appState.selectedMonth = 11; appState.selectedYear--; }
+                appState.bubbleDrillCat = null;
+                renderEverything();
+            };
+            document.getElementById('next-month-btn').onclick = () => {
+                appState.selectedMonth++;
+                if (appState.selectedMonth > 11) { appState.selectedMonth = 0; appState.selectedYear++; }
+                appState.bubbleDrillCat = null;
+                renderEverything();
+            };
+
+            // Curve Category Filter
+            document.getElementById('curve-cat-filter').onchange = (e) => {
+                appState.curveCatFilter = e.target.value;
+                renderCumulativeComparisonChart();
+            };
+
+            // Sankey & Bubbles Controls
+            document.getElementById('sankey-depth-btn').onclick = (e) => {
+                appState.sankeyShowSubs = !appState.sankeyShowSubs;
+                e.currentTarget.textContent = `Podkategorie: ${appState.sankeyShowSubs ? 'ZAP' : 'VYP'}`;
+                renderEverything();
+            };
+            document.getElementById('bubble-back-btn').onclick = () => {
+                appState.bubbleDrillCat = null;
+                renderEverything();
+            };
+            document.getElementById('bubble-see-all-btn').onclick = () => switchTab('transactions');
+
+            // Fast Transaction Modal Events
+            document.getElementById('header-add-btn').onclick = openTxModal;
+            document.getElementById('mobile-fab-add').onclick = openTxModal;
+            document.getElementById('empty-add-btn').onclick = openTxModal;
+            document.getElementById('close-tx-modal').onclick = closeTxModal;
+            document.getElementById('tx-type-expense').onclick = () => setModalTxType('EXPENSE');
+            document.getElementById('tx-type-income').onclick = () => setModalTxType('INCOME');
+            document.getElementById('tx-cat-search').oninput = (e) => handleModalCategorySearch(e.target.value);
+
+            document.getElementById('tx-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const amount = Number(document.getElementById('tx-amount').value);
+                if (!amount || amount <= 0) return;
+                const dateVal = document.getElementById('tx-date').value || todayISO();
+
+                appState.transactions.push({
+                    id: 'tx_' + Date.now(),
+                    type: modalTxType,
+                    amount,
+                    date: dateVal,
+                    category: modalSelectedCat,
+                    subcategory: modalSelectedSub,
+                    note: document.getElementById('tx-note').value.trim()
+                });
+
+                const [yy, mm] = dateVal.split('-').map(Number);
+                appState.selectedYear = yy;
+                appState.selectedMonth = mm - 1;
+
+                await persistAll();
+                closeTxModal();
+                renderEverything();
+                showToast('Záznam uložen');
+            });
+
+            // Weekend Label Modal Save
+            document.getElementById('wk-modal-cancel').onclick = () => {
+                document.getElementById('weekend-label-modal').classList.add('hidden');
+                document.getElementById('weekend-label-modal').classList.remove('flex');
+            };
+            document.getElementById('weekend-label-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (activeEditingWeekendKey) {
+                    const val = document.getElementById('wk-label-input').value.trim();
+                    if (val) appState.weekendLabels[activeEditingWeekendKey] = val;
+                    else delete appState.weekendLabels[activeEditingWeekendKey];
+                    await persistAll();
+                    renderEverything();
+                    showToast(val ? `Víkend pojmenován „${val}“` : 'Název víkendu odstraněn');
+                }
+                document.getElementById('weekend-label-modal').classList.add('hidden');
+                document.getElementById('weekend-label-modal').classList.remove('flex');
+            });
+
+            // Monthly Budgets Modal
+            document.getElementById('edit-budgets-btn').onclick = () => {
+                const list = document.getElementById('budgets-inputs-list');
+                const rows = [
+                    { key: 'total', label: '🍯 Celkový měsíční rozpočet (Kč)' },
+                    ...appState.categories.filter(c => c.type !== 'INCOME').map(c => ({
+                        key: c.id,
+                        label: `${c.icon} ${c.name} (Kč)`
+                    }))
+                ];
+                list.innerHTML = rows.map(r => `
+                    <div class="flex items-center justify-between gap-3 bg-obsidian p-2.5 rounded-xl border border-borderHoney">
+                        <label class="text-xs font-bold text-amber-100 truncate">${escapeHTML(r.label)}</label>
+                        <input type="number" min="0" step="100" data-bkey="${r.key}" value="${appState.budgets[r.key] || 0}"
+                            class="w-28 px-2.5 py-1.5 rounded-lg bg-panel border border-borderHoney text-right text-white font-extrabold text-xs focus:outline-none focus:border-honey">
+                    </div>
+                `).join('');
+                const m = document.getElementById('budgets-modal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+            };
+            document.getElementById('close-budgets-modal').onclick = () => {
+                document.getElementById('budgets-modal').classList.add('hidden');
+                document.getElementById('budgets-modal').classList.remove('flex');
+            };
+            document.getElementById('budgets-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                document.querySelectorAll('[data-bkey]').forEach(inp => {
+                    const k = inp.getAttribute('data-bkey');
+                    const v = Math.max(0, Number(inp.value) || 0);
+                    if (v > 0) appState.budgets[k] = v;
+                    else delete appState.budgets[k];
+                });
+                await persistAll();
+                document.getElementById('budgets-modal').classList.add('hidden');
+                document.getElementById('budgets-modal').classList.remove('flex');
+                renderEverything();
+                showToast('Rozpočty sklenic uloženy');
+            });
+
+            // Transactions Search
+            document.getElementById('tx-search-input').oninput = () => renderTransactionsList(getMonthTxFor(appState.selectedYear, appState.selectedMonth));
+            document.getElementById('tx-filter-cat').onchange = () => renderTransactionsList(getMonthTxFor(appState.selectedYear, appState.selectedMonth));
+
+            // Demo & Wipe
+            document.getElementById('load-demo-btn').onclick = loadRichHistoricalDemo;
+            document.getElementById('settings-demo-btn').onclick = loadRichHistoricalDemo;
+            document.getElementById('empty-import-btn').onclick = () => switchTab('data');
+            document.getElementById('wipe-demo-btn').onclick = () => {
+                askConfirm('Smazat demo a začít načisto?', 'Ukázková data se vymažou. Všech tvých 12 kategorií a podkategorií zůstane připravených.', wipeTransactionsClean);
+            };
+            document.getElementById('wipe-all-btn').onclick = () => {
+                askConfirm('Vymazat všechny záznamy?', 'Tato akce vymaže všechny transakce, opakované platby a štítky víkendů z prohlížeče.', wipeTransactionsClean);
+            };
+
+            // GitHub Pages PWA Downloaders (`icon.png` + `manifest.json`)
+            document.getElementById('download-icon-btn').onclick = () => {
+                if (!generatedIconDataURL) {
+                    showToast('Ikonka se ještě vykresluje, zkus za vteřinu', '⏳');
+                    return;
+                }
+                const a = document.createElement('a');
+                a.href = generatedIconDataURL;
+                a.download = 'icon.png';
+                a.click();
+                showToast('Stažen soubor icon.png (512×512)');
+            };
+
+            document.getElementById('download-manifest-btn').onclick = () => {
+                const manifestObj = {
+                    name: 'money honey',
+                    short_name: 'money honey',
+                    description: 'Lokální vizuální osobní finance',
+                    start_url: './index.html',
+                    scope: './',
+                    display: 'standalone',
+                    background_color: '#0A0907',
+                    theme_color: '#F5B027',
+                    icons: [
+                        { src: './icon.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifestObj, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'manifest.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Stažen soubor manifest.json', '📄');
+            };
+
+            // JSON Export & Restore
+            document.getElementById('export-json-btn').onclick = () => {
+                const payload = {
+                    app: 'money honey',
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    categories: appState.categories,
+                    transactions: appState.transactions,
+                    recurring: appState.recurring,
+                    budgets: appState.budgets,
+                    weekendLabels: appState.weekendLabels
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `money-honey-zaloha-${todayISO()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Záloha uložena do souboru .JSON', '🛡️');
+            };
+
+            document.getElementById('import-json-input').onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    try {
+                        const d = JSON.parse(ev.target.result);
+                        if (Array.isArray(d.transactions)) {
+                            if (Array.isArray(d.categories) && d.categories.length) appState.categories = d.categories;
+                            appState.transactions = d.transactions;
+                            appState.recurring = Array.isArray(d.recurring) ? d.recurring : [];
+                            appState.budgets = d.budgets || { ...DEFAULT_BUDGETS };
+                            appState.weekendLabels = d.weekendLabels || {};
+                            appState.isDemo = false;
+                            await persistAll();
+                            syncDynamicCategoryDropdowns();
+                            renderEverything();
+                            switchTab('dashboard');
+                            showToast(`Obnoveno ${appState.transactions.length} záznamů ze zálohy`);
+                        }
+                    } catch (err) {
+                        showToast('Neplatný JSON soubor', '⚠️');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            };
+
+            // Smart Wallet CSV Import Execution
+            document.getElementById('import-csv-input').onchange = (e) => {
+                if (e.target.files[0]) handleCSVSelected(e.target.files[0]);
+                e.target.value = '';
+            };
+            document.getElementById('csv-cancel-btn').onclick = () => {
+                pendingCSV = null;
+                document.getElementById('csv-mapper-box').classList.add('hidden');
+            };
+            document.getElementById('csv-confirm-btn').onclick = async () => {
+                if (!pendingCSV) return;
+                const dIdx = Number(document.getElementById('csv-col-date').value);
+                const aIdx = Number(document.getElementById('csv-col-amount').value);
+                const cIdx = Number(document.getElementById('csv-col-category').value);
+                const nIdx = Number(document.getElementById('csv-col-note').value);
+                const skipTransfers = document.getElementById('csv-skip-transfers').checked;
+
+                let imported = 0, skippedTransfers = 0, newSubsCreated = 0;
+                let latestDate = '';
+
+                pendingCSV.rows.forEach(cols => {
+                    if (!cols[aIdx]) return;
+                    const rawCat = cIdx >= 0 ? (cols[cIdx] || '') : '';
+                    const rawNote = nIdx >= 0 ? (cols[nIdx] || '') : '';
+
+                    // Skip internal transfers so single unified account doesn't double-count
+                    const catNorm = normalizeText(rawCat);
+                    if (skipTransfers && (catNorm.includes('transfer') || catNorm.includes('prevod'))) {
+                        skippedTransfers++;
+                        return;
+                    }
+
+                    const cleanedNum = cols[aIdx].replace(/\s/g, '').replace(',', '.').replace(/[^0-9.+-]/g, '');
+                    const rawVal = parseFloat(cleanedNum);
+                    if (!rawVal || isNaN(rawVal)) return;
+
+                    const isIncome = rawVal > 0;
+                    const isoDate = normalizeDateToISO(cols[dIdx]);
+                    const matched = matchWalletCategory(rawCat, isIncome);
+                    if (matched.createdNew) newSubsCreated++;
+
+                    appState.transactions.push({
+                        id: 'csv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                        type: isIncome ? 'INCOME' : 'EXPENSE',
+                        amount: Math.abs(Math.round(rawVal)),
+                        date: isoDate,
+                        category: matched.catId,
+                        subcategory: matched.sub,
+                        note: rawNote || rawCat || 'Import Wallet'
+                    });
+
+                    if (isoDate > latestDate) latestDate = isoDate;
+                    imported++;
+                });
+
+                if (latestDate) {
+                    const [yy, mm] = latestDate.split('-').map(Number);
+                    appState.selectedYear = yy;
+                    appState.selectedMonth = mm - 1;
+                }
+
+                appState.isDemo = false;
+                pendingCSV = null;
+                document.getElementById('csv-mapper-box').classList.add('hidden');
+                await persistAll();
+                syncDynamicCategoryDropdowns();
+                renderEverything();
+                switchTab('dashboard');
+                showToast(`Naimportováno ${imported} záznamů` + (newSubsCreated ? ` (+${newSubsCreated} nových podkategorií)` : ''), '📥');
+            };
+
+            renderEverything();
+        }
+
+        window.addEventListener('DOMContentLoaded', bootApp);
+    </script>
+</body>
+</html>
